@@ -1,0 +1,3 @@
+node_modules/
+tools/bundle_test.mjs
+*.log
