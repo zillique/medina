@@ -40,9 +40,8 @@
 #ammo{font-size:48px;font-weight:700;line-height:1}#reserve{font-size:24px;color:#ddd}
 #notif{top:38%;left:50%;transform:translateX(-50%);font-size:34px;font-weight:700;padding:6px 26px;background:rgba(20,20,20,.55);opacity:0;transition:opacity .4s}
 #dmg{inset:0;background:radial-gradient(transparent 55%,rgba(180,0,0,.6));opacity:0}
-#scopeOverlay{inset:0;opacity:0;background:radial-gradient(circle at 50% 50%,transparent 0 31vh,#000 31.3vh);transition:opacity .08s}
-#scopeOverlay:before{content:"";position:absolute;left:50%;top:50%;width:2px;height:22vh;background:#111;transform:translate(-50%,0)}
-#scopeOverlay:after{content:"";position:absolute;left:50%;top:50%;width:0;height:0;border:9px solid transparent;border-bottom:16px solid #ff3020;transform:translate(-50%,-100%)}
+#scopeOverlay{inset:0;opacity:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 0 39vh,#000 39.4vh)}
+#scopeOverlay svg{position:absolute;left:50%;top:50%;width:79vh;height:79vh;transform:translate(-50%,-50%)}
 #fps{right:10px;top:8px;font-size:13px;opacity:.6}
 #menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:rgba(10,8,5,.72);z-index:10}
 #menu h1{font-size:58px;margin:0;letter-spacing:4px}#menu h2{margin:0;color:#e8c25a;font-weight:600}
@@ -50,6 +49,7 @@
 #menu .opt{display:grid;grid-template-columns:auto auto;gap:8px 18px;font-size:18px;background:rgba(0,0,0,.4);padding:14px 22px}
 #menu small{opacity:.75;font-size:16px;text-align:center;line-height:1.5}
 </style></head><body>
+<div id="scopeOverlay" class="hud"></div>
 <div id="app"></div>
 <canvas id="minimap" class="hud" width="220" height="220"></canvas>
 <div id="objdist">--</div>
@@ -58,7 +58,6 @@
 <div id="marker" class="hud"></div>
 <div id="cross" class="hud"><i class="h" style="left:-24px"></i><i class="h" style="left:12px"></i><i class="v" style="top:12px"></i></div>
 <div id="hitmarker" class="hud"></div>
-<div id="scopeOverlay" class="hud"></div>
 <div id="dmg" class="hud"></div>
 <div id="notif" class="hud"></div>
 <div id="player" class="hud">
@@ -81,8 +80,8 @@
  <div class="opt"><label>Mouse sensitivity</label><input id="sens" type="range" min="0.2" max="3" step="0.05">
  <label>Invert Y</label><input id="inv" type="checkbox">
  <label>Graphics quality</label><select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div>
- <small>Move: <b id="layout">WASD / ZQSD</b> · Shift sprint · Space jump · Ctrl/C crouch · R reload<br>LMB fire · RMB aim · G grenade · 4 smoke · E interact · Esc pause</small>
+ <small>Move: <b id="layout">WASD / ZQSD</b> · Shift sprint · Space jump · Ctrl/C crouch · R reload · Wheel/1-2-3 weapon<br>LMB fire · RMB aim · G grenade · 4 smoke · E interact · Esc pause</small>
 </div>
-<script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js"}}</script>
 <script type="module" src="./game.js"></script>
 </body></html>
