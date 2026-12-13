@@ -1,16 +1,15 @@
 # MEDINA — FPS navigateur (Three.js r187)
 
 Mission de campagne dans une médina marocaine en guerre. Joueur : SGT. BENNETT.
-4 zones : Souk → Ruelle → Kasbah → Toits.
+4 zones : Souk → Ruelle → Kasbah → Toits. Tout est généré par code (aucune ressource externe).
 
-## Contenu
-- `jeu/medina_fps.html` — jeu complet en fichier unique (à déposer, voir JOURNAL)
-- `jeu/medina_fps_arme_essai.html` — essai d'arme non retenu (à déposer)
-- `src/index.html` — page du jeu (HUD, menu) ; `src/game.js` à ajouter
-- `tools/bundle.py` — assemble three.js + game.js en un seul HTML
-- `references/` — 4 images cibles ; `consigne.txt` — cahier des charges
+## Jouer
+Ouvrir **`jeu/medina_fps.html`** dans Chrome (double-clic). Fichier unique, three.js intégré.
 
-## Lancer
-Ouvrir `jeu/medina_fps.html` dans Chrome (double-clic).
+## Développer
+- Code : `src/game.js` + `src/index.html` ; three.js dans `vendor/three/`.
+- Reconstruire le fichier unique : `python3 tools/bundle.py`.
+- Reprise avec Claude Code : lire **`CLAUDE.md`** (règles, état, backlog, méthode).
+- Historique daté et notes du critique : **`JOURNAL.md`**.
 
-Historique et scores du critique : `JOURNAL.md`.
+> Le jeu, le code et three.js sont dans l'archive `medina_repo.zip` (13/12/2026) tant qu'ils n'ont pas été déposés ici : la décompresser à la racine du dépôt.
