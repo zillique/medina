@@ -13,17 +13,25 @@ Dates = horloge du bac à sable (13/12/2026), non vérifiée par rapport à la d
 ## 13/12/2026 — Création du dépôt
 - Dépôt `zillique/medina` créé par l'utilisateur.
 - Déposés : README, consigne, 4 images de référence, `src/index.html`, `tools/bundle.py`.
-- **Non déposés** (outil de transfert du bac à sable inutilisable) : fichiers HTML du jeu, `game.js`, captures. À déposer à la main dans `jeu/`.
+- **Non déposés** (outil de transfert du bac à sable inutilisable) : fichiers HTML du jeu, `game.js`, captures.
 
 ## 13/12/2026 19:21 — v6 : armes, lunettes, rendu (`medina_fps_v6.html`)
-Base : version avec la nouvelle arme (`viewmodel.js`).
-- **Lunette noire corrigée** : la lentille arrière était cachée derrière le capuchon du tube de la lunette. En visée, les armes à lunette passent maintenant en vue plein écran grossie (M4A1 ×4 réticule ACOG, PKM ×3,6 réticule type PSO), le modèle de l'arme est masqué, HUD gardé au-dessus. Vérifié par capture : scène visible dans la lunette.
-- **3 armes** : M4A1 TACTICAL (30/120), M249 PARA (100/200, viseur holographique avec réticule rouge, loupe basculée, sac et bande de cartouches), PKM TACTICAL (150/150, crosse et poignée bois, boîte à bande, lunette latérale). Cadence, dégâts, recul, son et temps de rechargement propres à chaque arme ; munitions gardées par arme.
-- **Molette** = arme suivante/précédente (+ touches 1-2-3), avec animation de changement.
-- **Post-traitement** ajouté : rayons de soleil volumétriques (god rays), netteté, légère aberration chromatique en bord ; disque solaire au coucher de soleil (zone 4).
-- **Essai images générées** : la génération et le dépôt sur GitHub marchent (`assets/gen/wall_plaster.png`), mais la récupération dans le bac à sable échoue (erreur 404, 2 essais) → pas intégrées au jeu pour l'instant.
-- Critique indépendant (capture zone 4 + vue lunette) : **52/100**. Validés : arme avec lunette/mains, vue réelle dans la lunette. À corriger : coucher de soleil peu marqué dans le cadrage testé, géométrie encore en blocs. HUD masqué par la lunette → corrigé ensuite (vérifié par mesure, pas réévalué).
-- Non testé : la molette elle-même (le navigateur de test ne peut pas faire défiler) ; le changement d'arme est testé via la même fonction appelée par code. 60 i/s non mesuré.
+- **Lunette noire corrigée** : en visée, vue plein écran grossie (M4A1 ×4, PKM ×3,6) avec réticule, HUD gardé au-dessus. Vérifié par capture.
+- **3 armes** : M4A1 TACTICAL (30/120), M249 PARA (100/200), PKM TACTICAL (150/150), chacune avec cadence, dégâts, recul, son et rechargement propres.
+- **Molette** = arme suivante/précédente (+ touches 1-2-3).
+- **Post-traitement** : god rays, netteté, aberration chromatique légère ; disque solaire en zone 4.
+- Images générées : dépôt sur GitHub OK (`assets/gen/wall_plaster.png`), récupération dans le bac à sable en échec (404) → non intégrées.
+- Critique : **52/100**. À corriger : coucher de soleil peu marqué, géométrie en blocs.
+- Non testé : molette réelle, 60 i/s.
 
-## Prochaine étape proposée
-Géométrie des bâtiments et des soldats (moins « en blocs »), occlusion ambiante, nouvel essai d'intégration d'images générées.
+## 13/12/2026 19:40 — Préparation de la reprise (Claude Code desktop / application / API)
+- Dépôt restructuré (archive `medina_repo.zip` livrée à l'utilisateur, à déposer à la racine du dépôt) : `jeu/`, `src/`, `src/archive/`, `vendor/three/`, `tools/`, `captures/`.
+- `CLAUDE.md` ajouté : règles de travail, arborescence, commandes, état, backlog priorisé, méthode de boucle visuelle.
+- `tools/bundle.py` rendu portable (chemins relatifs). **Vérifié** : reconstruit `jeu/medina_fps.html` identique à l'octet près à la v6 (même MD5).
+- `src/index.html` pointe vers `vendor/three/` : mode développement **vérifié** (chargement sans erreur via `python3 -m http.server`).
+- Ajoutés : `tools/shot.js`, `tools/test_play.js`, `package.json`, `.gitignore`. `test_play.js` **non validé** dans le bac à sable (navigateur logiciel planté) ; l'ancien script équivalent fonctionne.
+- ⚠️ **Anomalie relevée** au test automatisé de la v6 (sans GPU, sans pointer lock) : avance ≈ 1 m en 8 s, 3 coups en 4 s, R sans effet. Une version antérieure passait ce test. Cause non identifiée (régression v6 ou artefact du test). À vérifier en jouant dans Chrome — 1re tâche de la reprise.
+- Limite de l'ancien environnement : le jeu (2,3 Mo) et le code ne pouvaient pas être envoyés directement sur GitHub par l'outil ; d'où l'archive à déposer à la main.
+
+## Prochaine étape
+Voir le backlog de `CLAUDE.md` (1 : vérifier l'anomalie de tir/rechargement/déplacement).
