@@ -1,0 +1,11 @@
+{
+  "name": "medina-fps",
+  "private": true,
+  "scripts": {
+    "build": "python3 tools/bundle.py",
+    "serve": "python3 -m http.server 8000",
+    "test": "node tools/test_play.js",
+    "shot": "node tools/shot.js"
+  },
+  "devDependencies": { "playwright": "^1.47.0" }
+}
