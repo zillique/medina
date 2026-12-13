@@ -1,0 +1,46 @@
+TÂCHE
+Construis un FPS solo jouable dans le navigateur (Three.js / WebGL), au niveau visuel et de finition d'un Call of Duty récent. Une mission de campagne dans une médina de style marocain en guerre. Le joueur est SGT. BENNETT, avec une escouade alliée contrôlée par l'IA.
+
+Les 4 images du dossier references/ sont la cible visuelle absolue. Chacune devient une zone jouable, enchaînée dans cet ordre (l'heure avance de midi au coucher du soleil) :
+
+ZONE 1 — LE SOUK (references/1_souk.jpg) — Objectif « CLEAR THE MARKET SOUK »
+Ruelle de marché couverte de toiles beiges déchirées et de nattes de roseau tressé ; rais de lumière et poussière en suspension. Étals en bois avec sacs d'épices colorées en cônes, tapis rouges suspendus, lanternes marocaines en laiton ajouré, jarres en terre cuite, paniers en osier. Murs enduits ocre et bleus écaillés, pavés usés, compteur électrique, câbles. Combat rapproché : alliés derrière des sacs de sable, ennemis au fond, fumée, étincelles d'impacts, lasers rouges des armes.
+
+ZONE 2 — LA RUELLE (references/2_ruelle.jpg) — Objectif « SECURE THE COURTYARD »
+Ruelle étroite en plein soleil, ombres dures. Maisons en terre et pierre, enduit écaillé, bas des murs peint turquoise et bleu, grilles en fer forgé, balcons moucharabieh en bois, porte en arc outrepassé sculpté avec zellige, tapis pendus, poutres qui dépassent, antennes TV, câbles électriques. Au fond : arche, palmiers, minaret. Caisses en bois, bidons rouillés, sacs de sable. Deux alliés avancent en couverture.
+
+ZONE 3 — LA PORTE DE LA KASBAH (references/3_kasbah.jpg) — Objectif « DEFEND THE KASBAH GATE »
+Grande place de terre battue. Rempart en pisé crénelé avec deux tours, porte monumentale en arc outrepassé décoré. Palmiers, minaret à droite, échafaudage en bois. Humvee beige avec mitrailleuse sur tourelle, barbelés en spirale, chevaux de frise en bois, sacs de sable, gravats, nuage de fumée. Phase de défense par vagues ennemies ; message « CHECKPOINT SECURED » à la fin.
+
+ZONE 4 — LES TOITS (references/4_toits.jpg) — Objectif « SECURE THE OVERLOOK »
+Toit-terrasse au coucher du soleil, lumière dorée rasante, contre-jour, brume chaude. Vue lointaine sur la ville en terre, colline, minaret, palmiers, montagnes. Linge qui sèche, tapis sur balcons en fer forgé, paraboles, antennes, créneaux en terre. Colonnes de fumée noire, incendie, drone ennemi qui vole. Alliés tirant par-dessus le parapet, douilles au sol, caisse en bois.
+
+ARMES (modèles 3D vue à la première personne, mains gantées, manche camouflage)
+- M4A1 TACTICAL : lunette à fort grossissement, poignée avant, 30/120, AUTO
+- M249 PARA : viseur holographique + loupe, bande de munitions visible, 100 coups
+- PKM TACTICAL : crosse bois, lunette, 150 coups
+- Grenade, grenade fumigène, C4
+Chaque arme : tir, recul, flamme à la bouche, éjection de douilles qui restent au sol, rechargement animé, visée avec vraie vue dans la lunette, son propre.
+
+HUD (un seul style cohérent, inspiré des 4 images, texte en anglais)
+- Mini-carte ronde en haut à gauche (alliés bleus, ennemis rouges, objectif)
+- Boussole en bandeau en haut (degrés + points cardinaux), objectif et distance en dessous, marqueur d'objectif dans le monde 3D
+- En bas à gauche : SGT. BENNETT [vie/100], barre de vie, posture, grenades
+- En bas à droite : nom de l'arme, silhouette, munitions chargeur / réserve, mode de tir, équipements
+- Réticule et marqueur d'impact rouge, notifications type « CHECKPOINT SECURED »
+
+COMMANDES SOURIS + CLAVIER (obligatoires, sans bug)
+- Souris : visée (pointer lock), clic gauche tir, clic droit viser, molette arme
+- ZQSD et WASD (détection AZERTY/QWERTY), Maj sprint, Espace saut, Ctrl/C accroupi, R recharger, G grenade, 4 fumigène, E interagir, Échap pause
+- Options : sensibilité, inversion Y, touches modifiables, qualité graphique
+- 60 i/s stables sur un PC de milieu de gamme
+
+Le reste au niveau AAA : éclairage et ombres réalistes, post-traitement (bloom, brume, flou de mouvement léger, correction couleur chaude), particules (poussière, fumée, étincelles, sable), IA ennemie qui se couvre et contourne, alliés qui suivent et tirent, dégâts, mort, réapparition au point de contrôle, menus, écran de fin de mission, sons d'ambiance (appel à la prière lointain, vent, tirs qui résonnent dans les ruelles).
+
+MÉTHODE DE CONSTRUCTION
+Choisis l'architecture. Découpe le travail en éléments jugeables séparément : chaque zone, chaque arme, l'éclairage de chaque heure, le HUD, l'IA, le son, les commandes. Répartis-les entre des sous-agents en parallèle. Génère toi-même tous les modèles, textures et sons, sans ressources externes.
+Pour chaque élément, lance une boucle (/loop) : un sous-agent CRITIQUE séparé, avec un contexte neuf, lance le vrai jeu, se place au même endroit et au même cadrage que l'image de référence, fait une capture, puis compare à l'aveugle (A/B) la capture et l'image. Il dit laquelle est la meilleure, nomme le plus gros écart (forme, matière, lumière, couleur, densité de détails, HUD), et le constructeur le corrige. Un second critique joue vraiment au clavier et à la souris et juge les sensations : visée, recul, déplacements, réactivité.
+
+NIVEAU D'EXIGENCE
+Un élément n'est fini que si le critique, devant la capture et l'image de référence, ne voit plus de différence de qualité. « Bien pour une IA » ne suffit pas. Ne t'arrête pas tant que chaque critique n'est pas bluffé.
+/loop jusqu'à ce que ce soit parfait.
