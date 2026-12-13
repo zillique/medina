@@ -1,8 +1,13 @@
-import re
-core=open('/tmp/three/three.core.js').read()
-mod=open('/tmp/three/three.module.js').read()
-game=open('/tmp/game/game.js').read()
-html=open('/tmp/game/index.html').read()
+#!/usr/bin/env python3
+"""Assemble vendor/three (r187) + src/game.js + src/index.html en un seul fichier jeu/medina_fps.html.
+Usage : python3 tools/bundle.py   (depuis la racine du dépôt)"""
+import re, os
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+P=lambda *a: os.path.join(ROOT,*a)
+core=open(P('vendor','three','three.core.js'),encoding='utf-8').read()
+mod=open(P('vendor','three','three.module.js'),encoding='utf-8').read()
+game=open(P('src','game.js'),encoding='utf-8').read()
+html=open(P('src','index.html'),encoding='utf-8').read()
 def parse(lst):  # "a, b as c" -> list of (local, exported)
     out=[]
     for p in lst.split(','):
@@ -30,9 +35,10 @@ g=game.split('\n'); assert g[0].startswith("import * as THREE from 'three'")
 game_js='\n'.join(g[1:])
 assert '</script' not in core_js+mod_js+game_js
 bundle="// three.js r187 (MIT) inlined\n"+core_js+mod_js+"\n// ---- GAME ----\n"+game_js
-new=html.replace('<script type="importmap">{"imports":{"three":"./three.module.js"}}</script>\n<script type="module" src="./game.js"></script>',
-                 '<script type="module">\n'+bundle+'\n</script>')
+new=re.sub(r'<script type="importmap">.*?</script>\n<script type="module" src="\./game\.js"></script>',
+            lambda m: '<script type="module">\n'+bundle+'\n</script>', html, flags=re.S)
 assert new!=html
-open('/tmp/medina_fps.html','w').write(new)
-open('/tmp/bundle_test.mjs','w').write(core_js+mod_js+"console.log('REV',THREE.REVISION,Object.keys(THREE).length, typeof THREE.WebGLRenderer, typeof THREE.Scene);")
+open(P('jeu','medina_fps.html'),'w',encoding='utf-8').write(new)
+open(P('tools','bundle_test.mjs'),'w',encoding='utf-8').write(core_js+mod_js+"console.log('REV',THREE.REVISION,Object.keys(THREE).length, typeof THREE.WebGLRenderer, typeof THREE.Scene);")
 print(len(core_ex),len(imports),len(reexports),len(mod_ex))
+print('OK ->', P('jeu','medina_fps.html'))
