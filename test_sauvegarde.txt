@@ -1,0 +1,2 @@
+Test d'écriture par Claude : vérifie que la sauvegarde sur GitHub fonctionne.
+Fichier sans effet sur le jeu, peut être supprimé.
