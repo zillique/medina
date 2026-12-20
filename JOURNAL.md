@@ -89,8 +89,21 @@ Dates = horloge du bac à sable (13/12/2026), non vérifiée par rapport à la d
 - **Échec** : après la correction, 2 essais (1280×720 puis 640×360) ont donné « Runtime.evaluate a expiré » : la construction de la scène bloque la page plus longtemps que l'attente de l'outil (`wait_for_text`). **Aucune capture du rendu 3D obtenue.** Limite de 5 captures par réponse atteinte.
 - **Pistes pour la suite** (non testées) : (1) construire la scène par morceaux en rendant la main au navigateur (`await` entre zones / îlots) ou ne construire que la zone demandée en mode `shot` ; (2) essai sans `wait_for_text` ; (3) voie de secours : capture faite dans le bac à sable (SwiftShader, ≈ 1 min par vue), réduite en JPEG et intégrée en base64 dans une page montrée au navigateur (≈ 27 000 caractères à 480 px).
 
+## 20/12/2026 — v12b + v12c : chargement 7 fois plus rapide ; boucle visuelle toujours bloquée
+- **Mesure** (bac à sable, rendu logiciel, vue riad `?shot&zone=5`, chronométrage de chaque instruction de premier niveau de `game.js`) : chargement total **34,3 s**, dont **21,7 s** pour une seule ligne (`wornPaint`, textures de l'arme) et 22,8 s pour la 1re image (envoi des textures canvas au GPU).
+- **Cause** : les canvas 2D étaient « accélérés » ; chaque `getImageData` (cartes de relief → normales) et chaque envoi de texture forçait une relecture GPU → CPU très lente.
+- **Correction** : `getContext('2d', { willReadFrequently: true })` (canvas en mémoire CPU) dans `vcanvas` (**v12b**, `patches/v12b_vcanvas.diff`, commit 490a22b) puis dans `canvas` et `cnv` (**v12c**, `patches/v12c_canvas_cpu.diff`, commit 66e16dd). Résultat : `wornPaint` 21,7 s → 0,2 s ; vue riad prête en **4,7 s** au lieu de 34,3 s (même machine). Image non noire, couleurs moyennes inchangées (85/78/70).
+- **Vérifié** : chaque patch appliqué à sa base avec `tools/apply_patch.py` → identique au fichier du bac à sable (`cmp`). **Non vérifié** : aspect identique à l'œil, effet sur les i/s et le temps de chargement chez William (devrait raccourcir le chargement).
+- **Navigateur de vérification (5 essais, tous sans image 3D)** :
+  1. `viewer_cdn.html` + `wait_for_text` (v12b puis v12c) : « Runtime.evaluate a expiré » (×2).
+  2. Sans `wait_for_text` : capture prise **≈ 0,2 s après le chargement de la page**, avant l'exécution du jeu (seul le texte de statut visible). → l'outil n'attend pas.
+  3. Module inséré par `document.write` (pour retarder l'événement `load`) : capture à « PATCHS OK @2396ms », jeu pas encore exécuté.
+  4. **Visionneuse v3 synchrone** (`tools/viewer_sync.html`) : XHR synchrones, three.js + jeu assemblés en script classique (même logique que `bundle.py`), 40 images rendues avant la fin du script. **Marche dans le bac à sable** (Playwright : `load` à 4,9 s, `SHOT_OK`, image correcte) mais dans Browserbase : « Runtime.evaluate a expiré » (page bloquée trop longtemps pour l'outil).
+- **Conclusion provisoire** : l'outil exige une page qui reste réactive ET une capture faite après le rendu ; il capture tout de suite sans `wait_for_text`, et `wait_for_text` expire si la page est bloquée longtemps. Durée exacte du délai de l'outil : inconnue.
+- **Pistes suivantes** : (a) visionneuse asynchrone + `wait_for_text`, en découpant le chargement (instructions de premier niveau séparées par `await` — liste obtenue avec TypeScript, `tl.js`) pour qu'aucune tâche ne dépasse ~200 ms ; (b) **voie de secours, désormais rapide** : capture faite dans le bac à sable (≈ 5 s par vue grâce à v12c), réduite en JPEG et intégrée en base64 dans une page montrée au navigateur.
+
 ## Prochaine étape
-1. Rendre la boucle visuelle autonome (pistes ci-dessus), puis capturer les 10 zones et les faire noter par le critique.
+1. Rendre la boucle visuelle autonome (pistes (a) puis (b) ci-dessus), puis capturer les 10 zones et les faire noter par le critique.
 2. William (en parallèle, facultatif) : capture des nouvelles zones (`?start=4` … `?start=9`) + i/s.
 3. Corriger les nouvelles zones, puis souk et ruelle (murs moins « en blocs », sol, toiles, poussière).
 4. Fusionner `v11` puis `v12` dans `main` après validation.
