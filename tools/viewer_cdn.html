@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Visionneuse pour browser_inspect (Browserbase, GPU Intel réel) : à coller en entier dans le champ html.
+     Charge src/game.js (v10) + patches depuis jsDelivr à la révision REV, applique les patches, lance la vue fixe.
+     Régler : REV (commit court de la branche), __Q (?shot&zone=N), GP/HP (patches dans l'ordre), __EXTRA (patch d'essai en ligne, facultatif).
+     État 20/12 : chargement + patches OK (texte d'aide v12a affiché) ; capture du rendu 3D pas encore obtenue
+     (Runtime.evaluate expire pendant la construction de la scène avec wait_for_text). -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/gh/zillique/medina@468488c/vendor/three/three.module.js"}}</script>
+</head><body style="margin:0;background:#000">
+<div id="__st" style="position:fixed;left:4px;bottom:2px;z-index:99999;font:11px monospace;color:#0f0;background:#0008">CHARGEMENT</div>
+<script>
+window.__Q='?shot&zone=7';window.__WAIT=2500;window.__LS={getItem:()=>null,setItem(){}};
+const REV='468488c',CDN='https://cdn.jsdelivr.net/gh/zillique/medina@'+REV+'/';
+const GP=['v11c_riad_porte','v11d_riad_textures','v12a_10zones'],HP=['v12a_index'];
+const st=t=>document.getElementById('__st').textContent=t;
+window.addEventListener('error',e=>st('SHOT_ERREUR '+e.message));
+function applyDiff(src,diff){const d=diff.split('\n'),s=src.split('\n'),out=[];let pos=0,i=0;
+while(i<d.length){const m=/^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@/.exec(d[i]);if(!m){i++;continue}
+const st=+m[1]-1;for(;pos<st;pos++)out.push(s[pos]);i++;
+while(i<d.length&&!d[i].startsWith('@@')){const l=d[i];
+if(l.startsWith(' ')||(l===''&&i<d.length-1&&' +-'.includes(d[i+1][0]||'x'))){if(s[pos]!==l.slice(1))throw Error('contexte l.'+(pos+1));out.push(s[pos++])}
+else if(l.startsWith('-')){if(s[pos]!==l.slice(1))throw Error('suppr l.'+(pos+1));pos++}
+else if(l.startsWith('+'))out.push(l.slice(1));i++}}
+for(;pos<s.length;pos++)out.push(s[pos]);return out.join('\n')}
+const get=p=>fetch(CDN+p).then(r=>{if(!r.ok)throw Error(p+' '+r.status);return r.text()});
+(async()=>{try{
+let [g,h,...ps]=await Promise.all([get('src/game.js'),get('src/index.html'),...GP.map(p=>get('patches/'+p+'.diff')),...HP.map(p=>get('patches/'+p+'.diff'))]);
+GP.forEach((p,i)=>g=applyDiff(g,ps[i]));HP.forEach((p,i)=>h=applyDiff(h,ps[GP.length+i]));
+if(window.__EXTRA)g=applyDiff(g,window.__EXTRA);
+g=g.split('location.search').join('window.__Q').split('localStorage').join('window.__LS');
+const doc=new DOMParser().parseFromString(h,'text/html');
+doc.querySelectorAll('style').forEach(s=>document.head.appendChild(s.cloneNode(true)));
+[...doc.body.children].forEach(n=>{if(n.tagName!=='SCRIPT')document.body.appendChild(document.importNode(n,true))});
+st('PATCHS OK');await import(URL.createObjectURL(new Blob([g],{type:'text/javascript'})));
+const w=()=>window.__ready?setTimeout(()=>st('SHOT_OK'),window.__WAIT):setTimeout(w,300);w();
+}catch(e){st('SHOT_ERREUR '+e.message)}})();
+</script></body></html>
