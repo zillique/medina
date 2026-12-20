@@ -23,14 +23,15 @@ Dans l'application Claude, l'envoi direct d'un fichier du bac à sable (`write_s
 
 **Pour reprendre** (branche `v12`) : récupérer `src/game.js` (= v10) et `src/index.html`, appliquer **dans l'ordre** tous les patches :
 ```bash
-python3 tools/apply_patch.py patches/v11c_riad_porte.diff     src/game.js
-python3 tools/apply_patch.py patches/v11d_riad_textures.diff  src/game.js
-python3 tools/apply_patch.py patches/v12a_10zones.diff        src/game.js
-python3 tools/apply_patch.py patches/v12b_vcanvas.diff        src/game.js
-python3 tools/apply_patch.py patches/v12c_canvas_cpu.diff     src/game.js
-python3 tools/apply_patch.py patches/v12d_souk.diff           src/game.js
-python3 tools/apply_patch.py patches/v12a_index.diff          src/index.html
-python3 tools/bundle.py                                        # reconstruit jeu/medina_fps.html
+python3 tools/apply_patch.py patches/v11c_riad_porte.diff      src/game.js
+python3 tools/apply_patch.py patches/v11d_riad_textures.diff   src/game.js
+python3 tools/apply_patch.py patches/v12a_10zones.diff         src/game.js
+python3 tools/apply_patch.py patches/v12b_vcanvas.diff         src/game.js
+python3 tools/apply_patch.py patches/v12c_canvas_cpu.diff      src/game.js
+python3 tools/apply_patch.py patches/v12d_souk.diff            src/game.js
+python3 tools/apply_patch.py patches/v12e_souk_facades.diff    src/game.js
+python3 tools/apply_patch.py patches/v12a_index.diff           src/index.html
+python3 tools/bundle.py                                         # reconstruit jeu/medina_fps.html
 ```
 Quand un `src/game.js` complet pourra être déposé (Claude Code desktop, ou William à la main), le remplacer par la version patchée et vider `patches/` (le noter au journal).
 
@@ -57,7 +58,7 @@ Cahier des charges : `consigne.txt`. Cibles visuelles : `references/1_souk.jpeg`
 | Chemin | Rôle |
 |---|---|
 | `src/game.js` | **Tout le jeu**. Sur `v12` : version v10, à compléter par `patches/` |
-| `patches/` | Patches, dans l'ordre : `v11c_riad_porte`, `v11d_riad_textures`, `v12a_10zones`, `v12b_vcanvas`, `v12c_canvas_cpu`, `v12d_souk` (game.js), `v12a_index` (index.html) |
+| `patches/` | Patches, dans l'ordre : `v11c_riad_porte`, `v11d_riad_textures`, `v12a_10zones`, `v12b_vcanvas`, `v12c_canvas_cpu`, `v12d_souk`, `v12e_souk_facades` (game.js), `v12a_index` (index.html) |
 | `src/index.html` | Page : HUD, menus, overlay lunette |
 | `vendor/three/` | three.js r187 |
 | `tools/bundle.py` | Assemble `vendor` + `src` → `jeu/medina_fps.html` |
@@ -82,23 +83,25 @@ ZQSD/WASD, souris, clic gauche tir, clic droit viser, molette = arme, **clic mol
 - **v10** (`main`, PR `reprise-v10` ouverte) : testée par William, 24-26 i/s, OK.
 - **v11c/v11d** (branche `v11`) : riad + porte. Riad 34 i/s chez William.
 - **v12a–c** (branche `v12`) : 10 zones ouvertes, clic molette, chargement 7× plus rapide.
-- **v12d** (branche `v12`) : souk — toiles au lieu des nattes sombres, pavés clairs, ~40 tapis suspendus, toiles tendues en travers, sacs/paniers/jarres, poussière. **Critique souk : 28 → 32/100.** i/s non mesurés.
+- **v12d** (branche `v12`) : souk — toiles, pavés clairs, tapis, toiles tendues, sacs/paniers/jarres, poussière. **Critique souk : 28 → 32/100.**
+- **v12e** (branche `v12`, dernier patch) : souk — toiles transversales remontées (5,0-5,3 m) et aucune au-dessus de la vue fixe ; rais de lumière à bords flous ; soubassements humides, pilastres, climatiseurs + tuyaux, câbles le long des façades et en travers, boîtiers électriques, enseignes ; 5 étagères de poteries ; charrette de fruits ; 22 taches de saleté au sol. Capture vue par Claude (pas de note du critique : voir JOURNAL). i/s non mesurés.
 - **Boucle visuelle autonome : OPÉRATIONNELLE** (piste B, voir méthode).
 
 ## Backlog priorisé
-1. **Souk** (critique 32) : toile rouge trop basse au 1er plan ; murs (enduit écaillé, briques apparentes, salissures en pied, volets, câbles, climatiseurs) ; pavés plus petits/irréguliers ; étagères de poteries, charrette de fruits ; rayons à bords doux ; HUD visible en mode shot.
-2. Arme et mains (gants avec doigts, montre, usure, viseur holographique).
-3. Ruelle (zone 2), kasbah (référence `(2)`), toits (référence sans numéro) ; regarder `(3)`–`(6)`.
-4. Les 5 nouvelles zones (4, 5, 6, 8, 9) : capturer, noter, corriger.
-5. Occlusion ambiante, ombres de contact ; normal/roughness maps.
-6. Garder ≥ 30 i/s chez William.
-7. Fusionner `v11` puis `v12` dans `main` (à proposer à William).
+1. **Noter la v12e souk** avec le critique (référence à capturer d'abord, voir méthode point 4).
+2. Souk : murs encore plats à l'œil (enduit écaillé, briques apparentes, volets) ; pavés trop réguliers ; HUD visible en mode shot.
+3. Arme et mains : le modèle détaillé existe (`hand()`, `gloveM`, ~ligne 1087) mais à 480 px on ne voit qu'un bras-cylindre → revoir la pose / le cadrage en vue fixe avant de remodeler.
+4. Ruelle (zone 2), kasbah (référence `(2)`), toits (référence sans numéro) ; regarder `(3)`–`(6)`.
+5. Les 5 nouvelles zones (4, 5, 6, 8, 9) : capturer, noter, corriger.
+6. Occlusion ambiante, ombres de contact ; normal/roughness maps.
+7. Garder ≥ 30 i/s chez William.
+8. Fusionner `v11` puis `v12` dans `main` (à proposer à William).
 
 ## Méthode de boucle visuelle (VALIDÉE le 20/12)
 1. Reconstruire le jeu dans `/tmp/w` (patches + `bundle.py`).
-2. `cd /tmp && W=480 H=270 Q=0.5 node shot_sandbox.js 1` → `/tmp/shots/z1.webp` (≈ 14-16 Ko, ≈ 10-20 s par vue).
-3. `base64 -w0 /tmp/shots/z1.webp` (≈ 20 000 caractères), recopier dans `<img style="width:960px;height:540px" src="data:image/webp;base64,…">`, champ `html` de `browser_inspect` (960×540).
-4. Référence : `browser_inspect` d'une page `<img src="https://raw.githubusercontent.com/zillique/medina/main/references/…">` (pas de recopie ; espaces → `%20`).
-5. `review_visual(capture_id, reference_capture_id, critères)` — mêmes critères à chaque fois (voir JOURNAL v12d).
+2. `cd /tmp && W=480 H=270 Q=0.5 node shot_sandbox.js 1` → `/tmp/shots/z1.webp` (≈ 14-19 Ko, ≈ 10-20 s par vue).
+3. `base64 -w0 /tmp/shots/z1.webp` (≈ 20 000-26 000 caractères), recopier dans `<img style="width:960px;height:540px" src="data:image/webp;base64,…">`, champ `html` de `browser_inspect` (960×540).
+4. Référence : page `<img src="https://raw.githubusercontent.com/zillique/medina/main/references/…">` (espaces → `%20`). **Attention (20/12, v12e)** : l'URL brute `raw.githubusercontent.com/.../v12/references/1_souk.jpeg` passée en `url` → « Runtime.evaluate a expiré » ; la même image via jsDelivr dans une page `html` → **capture noire**. Utiliser la forme qui avait marché (branche `main`, balise `<img>` dans `html`) et la capturer **en premier**.
+5. `review_visual(capture_id, reference_capture_id, critères)` — mêmes critères à chaque fois (voir JOURNAL v12d). Le `capture_id` n'est valable que dans la réponse en cours : capturer et noter dans le même message.
 6. Corriger → patch → GitHub → recommencer. Budget par réponse : **5 captures, 3 critiques** → ≈ 1 référence + 2 itérations.
 **Toujours William** : sensations de jeu et i/s réels.
