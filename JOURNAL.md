@@ -87,20 +87,36 @@ Modifié dans `src/game.js` (script `/tmp/patch_v9.py`, bac à sable) :
 - Gants coyote foncé, manches multicam plus sombres.
 - Étalonnage : saturation 1,02 → 0,86, teinte moins jaune ; exposition zones 1-3 ≈ 1,3 → 1,2 ; brume de poussière plus dense (0,006-0,0075 → 0,009-0,012), couleur plus neutre.
 
-Vérifié : bundle OK, zones 1 et 2 chargées sans erreur et capturées. Mesures sur les captures (zone de jeu, sans le HUD du bas) :
+Mesures v9 (méthode de la session v9) : Souk 0,34 / 0,33 / 0,109 (réf. 0,28 / 0,38 / 0,102) ; Ruelle 0,40 / 0,41 / 0,160 (réf. 0,41 / 0,31 / 0,122) — luminosité / saturation / chaleur.
 
-| Image | Luminosité | Saturation | Chaleur (R−B) |
+- `captures/v9_1.jpg` et `captures/v9_2.jpg` renvoyées par William, déposées (commits 912e650, 6a6578b).
+- **Jugement sur image v9** :
+  - Mieux : auvents en toile beige, arme noire, rayons de lumière, chaux basse plus pâle.
+  - Défaut principal : **relief des murs en vagues, effet « bois veiné »**. Cause trouvée dans le code : la carte de relief était la texture de couleur elle-même (traces de truelle en arcs), avec un relief fort (2,6).
+  - Murs criblés de petits points bruns réguliers (effet « pois ») et de coulures verticales trop régulières.
+  - Gants et manches encore clairs : l'arme et les mains sont éclairées par une lumière à part, trop forte (75 % du soleil).
+  - Sol de la Ruelle surexposé (presque blanc) ; touffes d'herbe jaunes trop visibles ; rues encore peu encombrées.
+
+## v10 — relief des murs, lumière de l'arme, Ruelle (bac à sable)
+Modifié dans `src/game.js` :
+- **Murs** : carte de relief séparée de la couleur (bosses douces, plaques de briques en creux, éclats), sans traces de truelle ni coulures ; relief 2,6 → 1,3 (bleu 1,5 → 1,1). Traces de truelle 160 → 40, très discrètes. Éclats 380 → 110, moins contrastés, surtout en bas. Coulures 60 → 22, plus légères. Grandes zones salies ou délavées et bas de mur assombri. Enduit un peu plus gris.
+- **Mains et manches** : lumière de l'arme réduite (soleil 0,75 → 0,5 ; ciel 0,9 → 0,7) ; camouflage des manches plus sombre.
+- **Couleurs par zone** : saturation réglable par zone (nouveau réglage `sat`, Ruelle 0,74, autres 0,86). Souk : exposition 1,17 → 1,0, brume plus neutre. Ruelle : exposition 1,2, soleil moins jaune, brume plus neutre.
+- **Bug corrigé** : la lumière de la Ruelle ne s'appliquait qu'à partir de z = −6, alors que la Ruelle commence vers z = 4. Le début de la Ruelle était donc éclairé comme le Souk. Transition déplacée entre z = 9 et z = 4.
+- **Sol** des pavés un peu assombri ; touffes d'herbe 18 → 8, plus petites et plus brunes.
+- **Encombrement de la Ruelle** : 17 objets le long des murs (sacs de grain ouverts, jarres, paniers) + un muret de sacs de sable.
+
+Vérifié : syntaxe OK, bundle OK, zones 1 à 4 chargées sans erreur, zones 1 et 2 capturées.
+Mesures (zone de jeu sans le HUD, même méthode pour les 3 colonnes) :
+
+| Zone | v9 | v10 | Référence |
 |---|---|---|---|
-| Souk v8 | 0,34 | 0,45 | 0,153 |
-| Souk v9 | 0,34 | 0,33 | 0,109 |
-| Souk référence | 0,28 | 0,38 | 0,102 |
-| Ruelle v8 | 0,40 | 0,52 | 0,219 |
-| Ruelle v9 | 0,40 | 0,41 | 0,160 |
-| Ruelle référence | 0,41 | 0,31 | 0,122 |
+| Souk (lum. / sat. / chaleur) | 0,33 / 0,35 / 0,108 | 0,30 / 0,37 / 0,109 | 0,28 / 0,38 / 0,104 |
+| Ruelle | 0,38 / 0,43 / 0,154 | 0,41 / 0,37 / 0,131 | 0,43 / 0,30 / 0,111 |
 
-Lecture : couleurs nettement rapprochées des références. Souk encore trop clair ; Ruelle encore trop saturée et trop chaude.
-**Pas encore vu ni jugé sur image** : `cmp_v9.jpg` (v8 | v9 | référence) en attente du renvoi par William.
-Non déposés sur GitHub : `game.js` v9, `medina_fps.html` v9.
+Lecture : Souk très proche de la référence en couleurs ; Ruelle rapprochée, encore un peu trop saturée et chaude.
+**Pas encore vu ni jugé sur image** : `cmp_v10.jpg` (v9 | v10 | référence), en attente du renvoi par William.
+Non déposés sur GitHub (pas de `file_id` visible) : `game.js` v10, `medina_fps.html` v10.
 
 ## Méthode retenue pour boucler les graphismes
 Aller-retour des captures par William (détail dans `CLAUDE.md`, section « Objectif en cours ») :
@@ -108,8 +124,8 @@ Claude produit `cmp_vN.jpg` → téléchargement dans le chat → William le ren
 Les fichiers du jeu (`game.js`, `medina_fps.html`) sont déposés à la main par William sur la branche `reprise`.
 
 ## Prochaine étape
-1. William renvoie `cmp_v9.jpg` → jugement sur image + dépôt dans `captures/`.
-2. William dépose `game_v9.js` → `src/game.js` et `medina_fps_v9.html` → `jeu/medina_fps.html` (remplacent la v8).
-3. v10 : encombrement des rues (sacs, paniers, jarres, sacs de sable, caisses), ombres de contact, auvents en toile beige ; ajuster Souk (plus sombre) et Ruelle (moins saturée).
-4. Puis horizon (palmiers, minaret, antennes, linge), zones 3 et 4.
+1. William renvoie `cmp_v10.jpg` → jugement sur image + dépôt dans `captures/`.
+2. William dépose `game_v10.js` → `src/game.js` et `medina_fps_v10.html` → `jeu/medina_fps.html`.
+3. v11 selon le jugement : Ruelle moins saturée, ombres au pied des objets, encombrement du Souk (étals, tas d'épices, tapis), horizon (palmiers, minaret, antennes, linge).
+4. Puis zones 3 et 4.
 5. Non testé : i/s réels sur PC avec GPU (à mesurer par William avec le compteur FPS corrigé).
