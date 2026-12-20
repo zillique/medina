@@ -1,0 +1,67 @@
+--- a/src/game.js
++++ b/src/game.js
+@@ -1506,10 +1506,28 @@
+ const RIAD = { x0: RX - 10.55, x1: RX + 10.55, z0: RZ - 12.55, z1: RZ + 12.55, vz: RZ + 17.2 };
+-function bejmatTex() { // sol : briquettes de terre cuite en chevrons + petits carreaux de zellige
+-  const S = 512, [c, g] = canvas(S); g.fillStyle = '#8a5a3c'; g.fillRect(0, 0, S, S);
+-  const bw = 48, bh = 16;
+-  for (let y = -S; y < 2 * S; y += bh) for (let x = -S; x < 2 * S; x += bw) {
+-    const k = ((x / bw) + (y / bh)) & 1; g.save(); g.translate(x + (y / bh % 2) * bw / 2, y); g.rotate(k ? Math.PI / 4 : -Math.PI / 4);
+-    const l = rr(-14, 10); g.fillStyle = `rgb(${172 + l},${104 + l * 0.8},${70 + l * 0.6})`; g.fillRect(1, 1, bw - 2, bh - 2); g.restore(); }
+-  for (let y = 0; y < S; y += 64) for (let x = 0; x < S; x += 64) { g.fillStyle = (x + y) % 128 ? '#1f6f73' : '#e8dcc2'; g.save(); g.translate(x + 32, y + 32); g.rotate(Math.PI / 4); g.fillRect(-6, -6, 12, 12); g.restore(); }
+-  noise(g, S, S, 9000, 0.22, ['#000', '#fff', '#5a3a24']); return c;
++function bejmatTex() { // v11d — sol : briquettes de terre cuite en chevrons (période 4u, raccord parfait)
++  const S = 512, u = 32, [c, g] = canvas(S); g.fillStyle = '#9c7a5e'; g.fillRect(0, 0, S, S); // joints
++  const brick = (x, y, w, h) => { const l = rr(-16, 12), wv = rr(0, 1); g.fillStyle = `rgb(${168 + l + wv * 10},${100 + l * 0.8},${66 + l * 0.6})`; g.fillRect(x + 1.5, y + 1.5, w - 3, h - 3);
++    g.fillStyle = 'rgba(255,225,190,0.10)'; g.fillRect(x + 2, y + 2, w - 4, 3); g.fillStyle = 'rgba(60,30,15,0.16)'; g.fillRect(x + 2, y + h - 5, w - 4, 3); };
++  for (let a = -24; a < 40; a++) for (let b = -16; b < 16; b++) { const ox = (a + 2 * b) * u, oy = (a - 2 * b) * u;
++    if (ox < -3 * u || ox > S + u || oy < -3 * u || oy > S + u) continue;
++    brick(ox, oy, 2 * u, u); brick(ox, oy + u, u, 2 * u); }
++  // usure : zones plus claires (passage) et taches sombres (eau de la fontaine)
++  for (let i = 0; i < 26; i++) { g.fillStyle = pick(['#c99a74', '#6a4430']); g.globalAlpha = rr(0.05, 0.14); blob(g, rnd() * S, rnd() * S, rr(30, 90)); g.fill(); }
++  g.globalAlpha = 1; noise(g, S, S, 6000, 0.12, ['#3a2214', '#e8c6a0']); return c;
++}
++function zelligeStarTex() { // v11d — zellige en étoiles à 8 branches (khatam), joints sombres, émail légèrement varié
++  const S = 256, C = 64, [c, g] = canvas(S); g.fillStyle = '#e9e0cc'; g.fillRect(0, 0, S, S);
++  const glaze = (base) => { const k = rr(-12, 10); const n = parseInt(base.slice(1), 16); const r = Math.max(0, Math.min(255, (n >> 16) + k)), gg = Math.max(0, Math.min(255, ((n >> 8) & 255) + k)), bb = Math.max(0, Math.min(255, (n & 255) + k)); return `rgb(${r},${gg},${bb})`; };
++  const star = (x, y, R, col) => { g.beginPath(); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8 + Math.PI / 8, r = i % 2 ? R * 0.62 : R; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); g.fillStyle = glaze(col); g.fill(); g.lineWidth = 2.2; g.strokeStyle = '#2a241c'; g.stroke(); };
++  const cross = (x, y, R, col) => { g.beginPath(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; g.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R); g.lineTo(x + Math.cos(a + Math.PI / 4) * R * 0.42, y + Math.sin(a + Math.PI / 4) * R * 0.42); } g.closePath(); g.fillStyle = glaze(col); g.fill(); g.lineWidth = 2; g.strokeStyle = '#2a241c'; g.stroke(); };
++  for (let y = 0; y <= S; y += C) for (let x = 0; x <= S; x += C) { const k = ((x + y) / C) & 1;
++    star(x, y, C * 0.44, k ? '#1f5f86' : '#1d6a4e'); star(x, y, C * 0.2, '#e9e0cc');
++    cross(x + C / 2, y + C / 2, C * 0.36, k ? '#b8862e' : '#2a3f6e'); g.fillStyle = '#efe7d4'; g.beginPath(); g.arc(x + C / 2, y + C / 2, 3, 0, 7); g.fill(); }
++  g.strokeStyle = 'rgba(60,50,40,0.35)'; g.lineWidth = 1; for (let i = 0; i <= S; i += C / 2) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, S); g.moveTo(0, i); g.lineTo(S, i); g.stroke(); }
++  noise(g, S, S, 1800, 0.10, ['#000', '#fff']); return c;
++}
++function foliageTex() { // v11d — feuillage d'oranger : petites feuilles claires/sombres
++  const S = 256, [c, g] = canvas(S); g.fillStyle = '#2f4f26'; g.fillRect(0, 0, S, S);
++  for (let i = 0; i < 1400; i++) { g.save(); g.translate(rnd() * S, rnd() * S); g.rotate(rnd() * 6.28); g.fillStyle = pick(['#24401d', '#3d6430', '#4f7a38', '#1b3317', '#5f8a40']); g.beginPath(); g.ellipse(0, 0, rr(4, 7), rr(1.6, 3), 0, 0, 7); g.fill(); g.restore(); }
++  return c;
+ }
+@@ -1526,8 +1544,8 @@
+ }
+-const TR = { bej: tex(bejmatTex(), 1), stuc: tex(stuccoTex(), 1), tile: tex(greenTileTex(), 1) }; TR.zd = T.zellige.clone(); TR.zd.repeat.set(1, 1); TR.zd.needsUpdate = true;
++const TR = { bej: tex(bejmatTex(), 1), stuc: tex(stuccoTex(), 1), tile: tex(greenTileTex(), 1) }; TR.zd = tex(zelligeStarTex(), 1); TR.leaf = tex(foliageTex(), 1);
+ const MR = {
+-  floor: new THREE.MeshStandardMaterial({ map: TR.bej, bumpMap: TR.bej, bumpScale: 1.2, roughness: 0.85 }),
++  floor: new THREE.MeshStandardMaterial({ map: TR.bej, bumpMap: TR.bej, bumpScale: 0.8, roughness: 0.9 }),
+   arc: new THREE.MeshStandardMaterial({ map: T.plasterL, bumpMap: T.plasterLH, bumpScale: 1.0, color: 0xf2e6d0, roughness: 0.95 }),
+   wall: new THREE.MeshStandardMaterial({ map: T.plaster, bumpMap: T.plasterH, bumpScale: 1.2, color: 0xe8c9a0, roughness: 0.95 }),
+-  zd: new THREE.MeshStandardMaterial({ map: TR.zd, roughness: 0.35, metalness: 0.05 }),
++  zd: new THREE.MeshStandardMaterial({ map: TR.zd, roughness: 0.28, metalness: 0.0, color: 0xe8e2d6 }),
+   stuc: new THREE.MeshStandardMaterial({ map: TR.stuc, bumpMap: TR.stuc, bumpScale: 2, roughness: 0.9 }),
+@@ -1536,3 +1554,3 @@
+   water: new THREE.MeshStandardMaterial({ color: 0x2f5f66, roughness: 0.08, metalness: 0.35 }),
+-  foliage: new THREE.MeshStandardMaterial({ color: 0x35542a, roughness: 0.85, flatShading: true }),
++  foliage: new THREE.MeshStandardMaterial({ map: TR.leaf, bumpMap: TR.leaf, bumpScale: 1.5, color: 0xd8f0c8, roughness: 0.8 }),
+   orange: new THREE.MeshStandardMaterial({ color: 0xe8801c, roughness: 0.6 }),
+@@ -1605,2 +1623,3 @@
+   contactShadow(RX, RZ, 3.4, 3.4);
++  { const zf = new THREE.Mesh(new THREE.RingGeometry(1.84, 2.6, 8, 1), MR.zd); zf.rotation.x = -Math.PI / 2; zf.rotation.z = Math.PI / 8; zf.position.set(RX, 0.006, RZ); const U = zf.geometry.attributes.uv, P2 = zf.geometry.attributes.position; for (let i = 0; i < U.count; i++) U.setXY(i, P2.getX(i), P2.getY(i)); add(zf, { shadow: false, hit: false }); }
+   // orangers dans des bacs carrés bordés de zellige
+@@ -1610,4 +1629,4 @@
+     const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 1.9, 6), M.trunk); tr.position.set(x, 1.4, z); tr.rotation.z = rr(-0.08, 0.08); add(tr);
+-    for (let k = 0; k < 5; k++) { const cg = new THREE.IcosahedronGeometry(rr(0.65, 0.9), 1); const P = cg.attributes.position; for (let i = 0; i < P.count; i++) P.setXYZ(i, P.getX(i) * rr(0.85, 1.15), P.getY(i) * rr(0.75, 1.05), P.getZ(i) * rr(0.85, 1.15)); cg.computeVertexNormals();
+-      const cn = new THREE.Mesh(cg, MR.foliage); cn.position.set(x + rr(-0.6, 0.6), 2.55 + rr(-0.15, 0.45), z + rr(-0.6, 0.6)); add(cn); }
++    for (let k = 0; k < 9; k++) { const cg = new THREE.IcosahedronGeometry(rr(0.5, 0.72), 2), ph = rnd() * 9; const P = cg.attributes.position, N = cg.attributes.normal; for (let i = 0; i < P.count; i++) { const X = P.getX(i), Y = P.getY(i), Z = P.getZ(i), f = 1 + 0.14 * Math.sin(X * 5.1 + ph) * Math.cos(Z * 4.3 + ph) + 0.08 * Math.sin(Y * 6.7 + ph); const L = Math.hypot(X, Y, Z); N.setXYZ(i, X / L, Y / L, Z / L); P.setXYZ(i, X * f, Y * f * 0.85, Z * f); } // déformation continue (pas de fissures) + normales lissées
++      const cn = new THREE.Mesh(cg, MR.foliage); { const a = k / 9 * 6.28 + rr(-0.3, 0.3), d = k ? rr(0.45, 0.75) : 0; cn.position.set(x + Math.cos(a) * d, 2.6 + (k ? rr(-0.2, 0.35) : 0.55), z + Math.sin(a) * d); } add(cn); }
+     for (let k = 0; k < 14; k++) { const o = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 5), MR.orange); const a = rnd() * 6.28, rr2 = rr(0.75, 1.15); o.position.set(x + Math.cos(a) * rr2, 2.2 + rnd() * 1.0, z + Math.sin(a) * rr2); add(o, { shadow: false, hit: false }); } }
