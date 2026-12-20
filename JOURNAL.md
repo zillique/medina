@@ -128,8 +128,18 @@ Dates = horloge du bac à sable (13/12/2026), non vérifiée par rapport à la d
 - **Capture de la référence : 2 échecs.** (1) `url` = `raw.githubusercontent.com/zillique/medina/v12/references/1_souk.jpeg` → « Runtime.evaluate a expiré » ; (2) page `html` avec `<img src="https://cdn.jsdelivr.net/gh/zillique/medina@v12/references/1_souk.jpeg">` → **capture noire** (image non chargée ou chemin faux, non déterminé). Le `capture_id` du souk v12e n'étant plus disponible, aucune note n'a été demandée.
 - **Constat sur l'arme et les mains** : le code contient déjà des mains gantées détaillées (`hand()`, doigts, manchette, `gloveM` texturé, ~ligne 1087). Le « bras-cylindre » vu par le critique tient probablement au cadrage / à la petite taille de la capture (hypothèse non vérifiée) → revoir la pose en vue fixe avant tout remodelage.
 
+## 20/12/2026 — Contrôle de la documentation de reprise (question de William)
+- **Relu** : `CLAUDE.md`, `JOURNAL.md`, `tools/shot_sandbox.js` (branche `v12`) ; arborescences `v12` et `main`.
+- **Déjà présent** : méthode de capture (piste B), budget 5 captures / 3 critiques, ordre des patches, visionneuses Browserbase marquées obsolètes, échecs de capture de la référence.
+- **Lacunes trouvées et comblées dans `CLAUDE.md`** (commit b175e00), section « Boucle visuelle autonome — PAS À PAS » :
+  1. installation du jeu dans le bac à sable (fichiers à récupérer, `/tmp/w`, copie de `shot_sandbox.js`) — n'était pas écrite ;
+  2. les **7 critères du critique** écrits en toutes lettres — `CLAUDE.md` renvoyait à « JOURNAL v12d », qui ne les contenait pas ;
+  3. **URL exactes** des références (branche `main`, `%20`) et gabarits HTML à coller ;
+  4. rappel : `shot_sandbox.js N` utilise `?shot&zone=N` (indice `ZONES` + 1), pas l'ordre de jeu.
+- **Non retrouvé** : le nom exact de la référence utilisée pour les notes 28 et 32 (probablement `(1)`, non vérifié). Les images `Gemini_*` n'existent que sur `main`, pas sur `v12`.
+
 ## Prochaine étape
-1. Capturer d'abord la référence souk avec la méthode qui avait marché (branche `main`, `<img>` dans `html`, vérifier le nom exact du fichier), puis capturer la v12e et la faire **noter** dans la même réponse.
+1. Capturer d'abord la référence souk (`Gemini_Generated_Image_c87b2456bc424a51%20(1).jpeg`, branche `main`, `<img>` dans `html`), puis capturer la v12e et la faire **noter** dans la même réponse.
 2. Souk : enduit écaillé / briques apparentes / volets ; pavés plus irréguliers ; HUD visible en mode shot.
 3. Arme/mains : vérifier la pose en vue fixe (mains visibles ?), puis zones 2 (ruelle), 3 (kasbah, référence `(2)`), toits (référence `.jpeg`), puis les 5 nouvelles zones.
 4. Regarder les références `(3)` à `(6)` et les associer aux zones.
