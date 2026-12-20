@@ -1,0 +1,7 @@
+--- a/src/index.html
++++ b/src/index.html
+@@ -82,3 +82,3 @@
+  <label>Graphics quality</label><select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div>
+- <small>Move: <b id="layout">WASD / ZQSD</b> · Shift sprint · Space jump · Ctrl/C crouch · R reload · Wheel/1-2-3 weapon<br>LMB fire · RMB aim · G grenade · 4 smoke · E interact · Esc pause</small>
++ <small>Move: <b id="layout">WASD / ZQSD</b> · Shift sprint · Space jump · Ctrl/C crouch · R / wheel click reload · Wheel/1-2-3 weapon<br>LMB fire · RMB aim · G grenade · 4 smoke · E interact · Esc pause</small>
+ </div>
