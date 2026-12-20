@@ -117,9 +117,21 @@ Dates = horloge du bac à sable (13/12/2026), non vérifiée par rapport à la d
 - **Souk v12d, critique : 32/100** (+4). Restent : murs en aplats (pas d'enduit écaillé, briques, câbles, climatiseurs, volets) ; pavés trop réguliers, répétitifs ; **une toile rouge trop basse au 1er plan masque le haut de l'image** ; étals encore pauvres (pas d'étagères de poteries, de charrette) ; rayons de lumière = quads à bords nets ; arme/mains simplifiées (bras = cylindre) ; pas de HUD dans le mode shot.
 - **Non vérifié** : i/s chez William (1 400 particules + ~80 plans ajoutés), aspect sur vrai GPU.
 
+## 20/12/2026 — v12e : souk, façades et encombrement (`patches/v12e_souk_facades.diff`, après v12d, commit 2d1b1a5)
+- **Toiles en travers** remontées de 4,4-4,9 m à **5,0-5,3 m** ; celles situées entre z = 28,5 et 33,5 (juste au-dessus de la vue fixe) masquées.
+- **Rais de lumière** : la texture `shaftTex` reçoit enfin son dégradé horizontal (le code le créait sans l'appliquer) → bords latéraux flous.
+- **Façades** (les deux côtés, z = 8 à 46) : soubassements humides en relief, pilastres/décrochements de 12-28 cm, climatiseurs avec grille et tuyau d'écoulement, 3 câbles le long de chaque façade, boîtiers électriques, enseignes en drapeau ; câbles en travers de la rue tous les 2,5-4,5 m.
+- **Étals** : 5 étagères de poteries (3 niveaux, jarres terre cuite / bleues / vertes / ocre) ; une charrette de fruits (~90 fruits, roues, brancards, collision invisible).
+- **Sol** : 22 taches de saleté semi-transparentes pour casser la répétition des pavés.
+- **Vérifié** : syntaxe OK ; patch appliqué à v12d avec `apply_patch.py` → identique au fichier du bac à sable (`cmp`). Capture du souk (480×270 agrandie à 960×540) **vue par moi** : climatiseur, câbles, étagères de poteries visibles, plus de toile basse au premier plan.
+- **Non vérifié** : **note du critique** (pas obtenue, voir ci-dessous) ; i/s chez William ; aspect sur vrai GPU.
+- **Capture de la référence : 2 échecs.** (1) `url` = `raw.githubusercontent.com/zillique/medina/v12/references/1_souk.jpeg` → « Runtime.evaluate a expiré » ; (2) page `html` avec `<img src="https://cdn.jsdelivr.net/gh/zillique/medina@v12/references/1_souk.jpeg">` → **capture noire** (image non chargée ou chemin faux, non déterminé). Le `capture_id` du souk v12e n'étant plus disponible, aucune note n'a été demandée.
+- **Constat sur l'arme et les mains** : le code contient déjà des mains gantées détaillées (`hand()`, doigts, manchette, `gloveM` texturé, ~ligne 1087). Le « bras-cylindre » vu par le critique tient probablement au cadrage / à la petite taille de la capture (hypothèse non vérifiée) → revoir la pose en vue fixe avant tout remodelage.
+
 ## Prochaine étape
-1. Souk : remonter / supprimer la toile du 1er plan ; murs (enduit écaillé, briques apparentes, salissures en pied, volets, câbles, climatiseurs) ; pavés plus petits et irréguliers (décals d'usure) ; étagères de poteries ; rayons plus doux (bords flous) ; HUD visible en mode shot.
-2. Puis mains/arme (gants avec doigts), puis zones 2 (ruelle) et 3 (kasbah, référence `(2)`), puis toits (référence `.jpeg`), puis les 5 nouvelles zones.
-3. Regarder les références `(3)` à `(6)` et les associer aux zones.
-4. William (facultatif) : i/s de la v12d dans le souk.
-5. Fusionner `v11` puis `v12` dans `main` après validation.
+1. Capturer d'abord la référence souk avec la méthode qui avait marché (branche `main`, `<img>` dans `html`, vérifier le nom exact du fichier), puis capturer la v12e et la faire **noter** dans la même réponse.
+2. Souk : enduit écaillé / briques apparentes / volets ; pavés plus irréguliers ; HUD visible en mode shot.
+3. Arme/mains : vérifier la pose en vue fixe (mains visibles ?), puis zones 2 (ruelle), 3 (kasbah, référence `(2)`), toits (référence `.jpeg`), puis les 5 nouvelles zones.
+4. Regarder les références `(3)` à `(6)` et les associer aux zones.
+5. William (facultatif) : i/s de la v12d/v12e dans le souk.
+6. Fusionner `v11` puis `v12` dans `main` après validation.
