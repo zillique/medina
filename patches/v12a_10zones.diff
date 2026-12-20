@@ -1,0 +1,393 @@
+--- a/src/game.js
++++ b/src/game.js
+@@ -251,3 +251,3 @@
+ 
+-const world = new THREE.Group(); scene.add(world);
++let world = new THREE.Group(); scene.add(world);
+ const colliders = []; // boîtes AABB {min,max}
+@@ -1203,3 +1203,3 @@
+ addEventListener('keyup', e => keys[e.code] = false);
+-renderer.domElement.addEventListener('mousedown', e => { if (!locked) { renderer.domElement.requestPointerLock(); initAudio(); return; } if (e.button === 0) mouseDown = true; if (e.button === 2) aiming = true; });
++renderer.domElement.addEventListener('mousedown', e => { if (!locked) { renderer.domElement.requestPointerLock(); initAudio(); return; } if (e.button === 0) mouseDown = true; if (e.button === 2) aiming = true; if (e.button === 1) { e.preventDefault(); reload(); } /* v12 : clic molette = recharger */ });
+ addEventListener('mouseup', e => { if (e.button === 0) mouseDown = false; if (e.button === 2) aiming = false; });
+@@ -1477,3 +1477,3 @@
+     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; window.__sunDisc = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, color: new THREE.Color(6, 5, 4), blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); scene.add(window.__sunDisc); }
+-  { const sd = window.__sunDisc; sd.visible = zoneIdx === 3; if (sd.visible) { sd.position.copy(sun.position).sub(sun.target.position).normalize().multiplyScalar(700).add(camera.position); sd.scale.setScalar(260); } }
++  { const sd = window.__sunDisc; sd.visible = zoneIdx === 3 || !!zone.dusk; if (sd.visible) { sd.position.copy(sun.position).sub(sun.target.position).normalize().multiplyScalar(700).add(camera.position); sd.scale.setScalar(260); } }
+   renderScopeView(); syncVmLight();
+@@ -1651,2 +1651,248 @@
+ // =====================================================================
++
++// =====================================================================
++// v12 — 5 NOUVELLES ZONES : tanneries, fondouk, médersa, jardins de l'Agdal, remparts.
++// Chaque zone est un « îlot » loin de la carte principale, affiché seulement quand il est actif.
++// =====================================================================
++const WORLD0 = world; const ISL = [];
++function islBegin(name, cx, cz, hw, hd) { const g = new THREE.Group(); g.visible = false; scene.add(g); world = g; const I = { name, cx, cz, x0: cx - hw, x1: cx + hw, z0: cz - hd, z1: cz + hd, g, s0: solid.length }; ISL.push(I); return I; }
++function islEnd(I, cfg) { world = WORLD0; I.solids = solid.splice(I.s0); I.cfg = cfg; }
++function activateIsland(I) {
++  const rm = new Set(); for (const J of ISL) { J.g.visible = J === I; for (const m of J.solids) rm.add(m); }
++  const keep = solid.filter(m => !rm.has(m)); solid.length = 0; solid.push(...keep); if (I) solid.push(...I.solids);
++}
++function rep1(t) { const c = t.clone(); c.repeat.set(1, 1); c.needsUpdate = true; return c; }
++function cnv(n, draw) { const c = document.createElement('canvas'); c.width = c.height = n; draw(c.getContext('2d'), n); return c; }
++const IM = {
++  cob: new THREE.MeshStandardMaterial({ map: rep1(T.cobble), bumpMap: rep1(T.cobble), bumpScale: 2.5, color: 0xc9bda8, roughness: 1 }),
++  dirt: new THREE.MeshStandardMaterial({ map: rep1(T.dirt), bumpMap: rep1(T.dirt), bumpScale: 2, roughness: 1 }),
++  bej: new THREE.MeshStandardMaterial({ map: rep1(TR.bej), bumpMap: rep1(TR.bej), bumpScale: 0.8, roughness: 0.92 }),
++  vat: new THREE.MeshStandardMaterial({ map: rep1(T.plasterL), bumpMap: rep1(T.plasterLH), bumpScale: 1.2, color: 0xd8d0c0, roughness: 0.95 }),
++  marble: new THREE.MeshStandardMaterial({ roughness: 0.35, map: tex(cnv(256, (g, n) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const v = 222 + ((x + y) % 2 ? -14 : 0) + rr(-6, 6) | 0; g.fillStyle = `rgb(${v},${v - 4},${v - 12})`; g.fillRect(x * 32, y * 32, 32, 32); }
++    g.strokeStyle = 'rgba(120,110,100,0.25)'; g.lineWidth = 1; for (let i = 0; i < 40; i++) { g.beginPath(); let x = rr(0, n), y = rr(0, n); g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += rr(-14, 14); y += rr(-14, 14); g.lineTo(x, y); } g.stroke(); }
++    g.strokeStyle = 'rgba(90,80,70,0.5)'; for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * 32, 0); g.lineTo(i * 32, n); g.moveTo(0, i * 32); g.lineTo(n, i * 32); g.stroke(); } })) }),
++  hide: new THREE.MeshStandardMaterial({ alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1, map: tex(cnv(128, (g) => { g.fillStyle = '#9a6a3e'; g.beginPath(); for (let i = 0; i <= 16; i++) { const a = i / 16 * Math.PI * 2, r = 50 + rr(-10, 10) + (i % 4 === 0 ? 10 : 0); g.lineTo(64 + Math.cos(a) * r * 0.8, 64 + Math.sin(a) * r); } g.fill();
++    for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(${rr(60, 120) | 0},${rr(40, 80) | 0},20,0.15)`; g.fillRect(rr(10, 118), rr(10, 118), 3, 3); } })) }),
++  hay: new THREE.MeshStandardMaterial({ roughness: 1, map: tex(cnv(128, (g, n) => { g.fillStyle = '#b89a52'; g.fillRect(0, 0, n, n); for (let i = 0; i < 500; i++) { g.strokeStyle = `rgba(${rr(150, 230) | 0},${rr(120, 190) | 0},70,0.6)`; g.beginPath(); const x = rr(0, n), y = rr(0, n); g.moveTo(x, y); g.lineTo(x + rr(-10, 10), y + rr(-3, 3)); g.stroke(); } })) }),
++  olive: new THREE.MeshStandardMaterial({ map: MR.foliage.map, color: 0xb4c0a0, roughness: 0.9 }),
++  hedge: new THREE.MeshStandardMaterial({ map: MR.foliage.map, color: 0x8a9a70, roughness: 1 }),
++  sea: new THREE.MeshStandardMaterial({ color: 0x2c5a74, roughness: 0.22, metalness: 0.15 }),
++  sand: new THREE.MeshStandardMaterial({ color: 0xcdb48c, roughness: 1 }),
++  mount: new THREE.MeshStandardMaterial({ color: 0x9aa2ae, roughness: 1, flatShading: true }),
++  snow: new THREE.MeshStandardMaterial({ color: 0xe8e8ec, roughness: 1, flatShading: true }),
++  rope: new THREE.MeshStandardMaterial({ color: 0x8a7650, roughness: 1 }),
++  dyes: [0xc8902a, 0x8a2a1e, 0x2e4c80, 0x4a6a32, 0xd6d0be, 0x6a4628, 0xb85a22].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.12, metalness: 0.05 })),
++};
++function islFloor(I, mat, s, pad = 0) { const w = I.x1 - I.x0 + 2 * pad, d = I.z1 - I.z0 + 2 * pad; const g = new THREE.PlaneGeometry(w, d); g.rotateX(-Math.PI / 2); worldUV(g, s); const m = new THREE.Mesh(g, mat); m.position.set(I.cx, 0.002, I.cz); add(m, { shadow: false }); return m; }
++function outerGround(I, mat = M.dirt) { const g = new THREE.Mesh(new THREE.PlaneGeometry(320, 320), mat); g.rotation.x = -Math.PI / 2; g.position.set(I.cx, -0.03, I.cz); add(g, { hit: false, shadow: false }); }
++// mur d'enceinte avec ouverture au sud (entrée) et au nord (sortie)
++function shell(I, H, mat, gap = 1.3, th = 0.8) {
++  const { x0, x1, z0, z1, cx } = I;
++  const wall = (w, h, d, x, y, z) => box(w, h, d, mat, x, y, z, { uv: 4, collide: true, noContact: true });
++  wall(th, H, z1 - z0 + 2 * th, x0 - th / 2, H / 2, (z0 + z1) / 2); wall(th, H, z1 - z0 + 2 * th, x1 + th / 2, H / 2, (z0 + z1) / 2);
++  for (const z of [z0 - th / 2, z1 + th / 2]) {
++    const L = (x1 - x0) / 2 + th - gap; wall(L, H, th, x0 - th + L / 2, H / 2, z); wall(L, H, th, x1 + th - L / 2, H / 2, z);
++    box(2 * gap, H - 3.3, th, mat, cx, 3.3 + (H - 3.3) / 2, z, { uv: 4, noContact: true });
++    box(2 * gap, 3.3, 0.05, M.hole, cx, 1.65, z + (z < I.cz ? -th * 0.45 : th * 0.45), { hit: false, shadow: false });
++  }
++  footprints.push({ x: x0 - th / 2, z: (z0 + z1) / 2, w: th, d: z1 - z0 }, { x: x1 + th / 2, z: (z0 + z1) / 2, w: th, d: z1 - z0 }, { x: cx, z: z0 - th / 2, w: x1 - x0, d: th }, { x: cx, z: z1 + th / 2, w: x1 - x0, d: th });
++}
++// encadrement de porte en fer à cheval (décor), face vers +z (ry=0) ou -z (ry=PI)
++function portal(x, y, z, ry = 0, s = 1) {
++  const sh = horseshoeShape(1.9 * s, 3.0 * s, 0.95 * s); const fr = new THREE.Shape(); fr.moveTo(-1.45 * s, 0); fr.lineTo(1.45 * s, 0); fr.lineTo(1.45 * s, 3.55 * s); fr.lineTo(-1.45 * s, 3.55 * s); fr.closePath(); fr.holes.push(sh);
++  const g = new THREE.ExtrudeGeometry(fr, { depth: 0.12, bevelEnabled: false, curveSegments: 10 }); worldUV(g, 1.2); const m = new THREE.Mesh(g, MR.zd); m.position.set(x, y, z); m.rotation.y = ry; add(m, { hit: false });
++}
++function skyline(I, n, hmin, hmax, dmin = 5, dmax = 14) {
++  const hw = (I.x1 - I.x0) / 2, hd = (I.z1 - I.z0) / 2;
++  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + rr(-0.08, 0.08), k = rr(dmin, dmax); const x = I.cx + Math.cos(a) * (hw + k), z = I.cz + Math.sin(a) * (hd + k); const h = rr(hmin, hmax), w = rr(4, 8), d = rr(4, 8);
++    box(w, h, d, [M.plaster, M.plaster2, M.plasterL][i % 3], x, h / 2, z, { uv: 4, hit: false, noContact: true, ry: rr(-0.2, 0.2) });
++    if (rnd() < 0.5) box(w * 0.3, 1.2, 0.08, M.hole, x, h - 2.5, z + (z < I.cz ? d / 2 + 0.05 : -d / 2 - 0.05), { hit: false, shadow: false }); }
++}
++function tree2(x, z, mat, h = 1.9, r = 1.15, fruit = null) {
++  const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.17, h, 7), M.trunk); tr.position.set(x, h / 2, z); add(tr, { collide: true });
++  for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + rr(-0.3, 0.3), d = k ? rr(0.45, 0.75) * r : 0; const rad = r * rr(0.55, 0.8); const geo = new THREE.IcosahedronGeometry(rad, 2); const P = geo.attributes.position, N = geo.attributes.normal; const ph = rr(0, 9);
++    for (let i = 0; i < P.count; i++) { const X = P.getX(i), Y = P.getY(i), Z = P.getZ(i), L = Math.hypot(X, Y, Z) || 1; const f = 1 + 0.16 * Math.sin(X * 5 + ph) * Math.cos(Z * 5 - ph) + 0.08 * Math.sin(Y * 9 + ph); P.setXYZ(i, X * f, Y * f * 0.78, Z * f); N.setXYZ(i, X / L, Y / L, Z / L); }
++    const m = new THREE.Mesh(geo, mat); m.position.set(x + Math.cos(a) * d, h + r * 0.35 + (k ? rr(-0.2, 0.25) : 0.35), z + Math.sin(a) * d); add(m, { hit: false }); }
++  if (fruit) for (let k = 0; k < 10; k++) { const a = rr(0, 6.28), e = rr(-0.3, 0.9); const f = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 5), fruit); f.position.set(x + Math.cos(a) * r * 1.05, h + r * 0.4 + e * r * 0.6, z + Math.sin(a) * r * 1.05); add(f, { hit: false }); }
++}
++function merlons(x0, z0, x1, z1, y, mat, w = 0.9, h = 0.9, d = 0.7, step = 1.7) {
++  const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.floor(L / step)), geo = new THREE.BoxGeometry(w, h, d); worldUV(geo, 2); const im = new THREE.InstancedMesh(geo, mat, n + 1); const o = new THREE.Object3D(); const ry = Math.atan2(-(z1 - z0), x1 - x0);
++  for (let i = 0; i <= n; i++) { const t = i / n; o.position.set(x0 + (x1 - x0) * t, y + h / 2, z0 + (z1 - z0) * t); o.rotation.y = ry; o.updateMatrix(); im.setMatrixAt(i, o.matrix); }
++  im.castShadow = im.receiveShadow = true; world.add(im); return im;
++}
++function cart(x, z, ry = 0) {
++  const g = new THREE.Group(); const bed = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.12, 2.3), M.wood); bed.position.y = 0.72; g.add(bed);
++  for (const s of [-1, 1]) { const sd = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.4, 2.3), M.darkwood); sd.position.set(s * 0.68, 0.98, 0); g.add(sd); const wh = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.06, 6, 16), M.darkwood); wh.rotation.y = Math.PI / 2; wh.position.set(s * 0.8, 0.5, 0.1); g.add(wh); const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.14, 8), M.metal); hub.rotation.z = Math.PI / 2; hub.position.set(s * 0.8, 0.5, 0.1); g.add(hub); }
++  for (const s of [-1, 1]) { const sh = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 1.8), M.darkwood); sh.position.set(s * 0.45, 0.62, -1.9); sh.rotation.x = -0.25; g.add(sh); }
++  for (let k = 0; k < 5; k++) { const s = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.4, 3, 8), M.burlap); s.rotation.z = Math.PI / 2; s.position.set(rr(-0.35, 0.35), 0.98, -0.8 + k * 0.4); g.add(s); }
++  g.position.set(x, 0, z); g.rotation.y = ry; g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; solid.push(o); } }); world.add(g); g.updateMatrixWorld(true); colliders.push(new THREE.Box3().setFromObject(g)); footprints.push({ x, z, w: 1.4, d: 2.3 });
++}
++function beacon(x, z) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 3.2, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xffc860, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, fog: false })); b.position.set(x, 1.6, z); world.add(b); }
++// cour à arcades sur deux niveaux (inspirée du riad), ouverte au nord et au sud
++function court(I, GX, GZ, WX, WZ, nx, nz, wallMat = MR.wall) {
++  const cx = I.cx, cz = I.cz, TH = 0.55, H1 = 4.6, H2 = 3.7, top = H1 + H2;
++  arcade(cx, cz + GZ, 2 * GX + TH, H1, nx, 2.3, 2.55, TH, 0); arcade(cx, cz - GZ, 2 * GX + TH, H1, nx, 2.3, 2.55, TH, 0);
++  arcade(cx - GX, cz, 2 * GZ - TH, H1, nz, 2.3, 2.55, TH, Math.PI / 2); arcade(cx + GX, cz, 2 * GZ - TH, H1, nz, 2.3, 2.55, TH, Math.PI / 2);
++  arcade(cx, cz + GZ, 2 * GX + TH, H2, nx, 1.7, 2.4, TH, 0, true); arcade(cx, cz - GZ, 2 * GX + TH, H2, nx, 1.7, 2.4, TH, 0, true);
++  arcade(cx - GX, cz, 2 * GZ - TH, H2, nz, 1.7, 2.4, TH, Math.PI / 2, true); arcade(cx + GX, cz, 2 * GZ - TH, H2, nz, 1.7, 2.4, TH, Math.PI / 2, true);
++  for (const s of [-1, 1]) for (const y of [H1, top]) {
++    box(2 * WX + 0.6, 0.12, WZ - GZ, MR.cedar, cx, y - 0.04, cz + s * (GZ + (WZ - GZ) / 2), { hit: false, shadow: false });
++    box(WX - GX, 0.12, 2 * GZ, MR.cedar, cx + s * (GX + (WX - GX) / 2), y - 0.04, cz, { hit: false, shadow: false });
++  }
++  for (const s of [-1, 1]) {
++    const a = new THREE.Mesh(new THREE.BoxGeometry(2 * WX + 0.6, 0.18, WZ - GZ + 0.7), MR.tile); a.position.set(cx, top + 0.95, cz + s * (GZ + (WZ - GZ) / 2 - 0.35)); a.rotation.x = s * 0.42; add(a, { hit: false });
++    const b = new THREE.Mesh(new THREE.BoxGeometry(WX - GX + 0.7, 0.18, 2 * GZ), MR.tile); b.position.set(cx + s * (GX + (WX - GX) / 2 - 0.35), top + 0.95, cz); b.rotation.z = -s * 0.42; add(b, { hit: false });
++  }
++  const ow = (w, d, x, z) => { box(w, top + 1.2, d, wallMat, x, (top + 1.2) / 2, z, { uv: 4, collide: true, noContact: true }); footprints.push({ x, z, w, d }); };
++  ow(0.6, 2 * WZ + 1.2, cx - WX - 0.3, cz); ow(0.6, 2 * WZ + 1.2, cx + WX + 0.3, cz);
++  for (const s of [-1, 1]) { const z = cz + s * (WZ + 0.3); ow(WX - 1.1 + 0.6, 0.6, cx - (WX + 1.1) / 2 - 0.15, z); ow(WX - 1.1 + 0.6, 0.6, cx + (WX + 1.1) / 2 + 0.15, z);
++    box(2.2, top + 1.2 - 3.4, 0.6, wallMat, cx, 3.4 + (top + 1.2 - 3.4) / 2, z, { uv: 4, noContact: true }); box(2.2, 3.4, 0.05, M.hole, cx, 1.7, z + s * 0.32, { hit: false, shadow: false }); portal(cx, 0, z - s * 0.36, s > 0 ? Math.PI : 0, 0.82); }
++  for (const s of [-1, 1]) box(0.04, 1.25, 2 * WZ - 1, MR.zd, cx + s * (WX - 0.02), 0.62, cz, { hit: false, shadow: false });
++}
++
++// ---------- ZONE 6 : LES TANNERIES (15:00) ----------
++(function buildTanneries() {
++  const I = islBegin('tanneries', 0, 400, 14, 13); const { cx, cz } = I; outerGround(I); islFloor(I, IM.cob, 3, 1);
++  shell(I, 11, M.plaster2); skyline(I, 22, 9, 17);
++  const vats = []; let ci = 0;
++  for (const x of [-10.6, -7.2, -3.8, 3.8, 7.2, 10.6]) for (const z of [-8.4, -5, -1.6, 1.8, 5.2]) {
++    if ((x === -3.8 || x === 3.8) && z === 5.2) continue; const X = cx + x, Z = cz + z; vats.push([x, z]);
++    const g = new THREE.CylinderGeometry(1.0, 1.05, 0.72, 16, 1, true); worldUV(g, 2); const v = new THREE.Mesh(g, IM.vat); v.position.set(X, 0.36, Z); add(v, { collide: true });
++    const rim = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.09, 6, 18), IM.vat); rim.rotation.x = Math.PI / 2; rim.position.set(X, 0.72, Z); add(rim, { hit: false });
++    const d = new THREE.Mesh(new THREE.CircleGeometry(0.97, 18), IM.dyes[(ci++ * 3 + (x > 0 ? 1 : 0)) % IM.dyes.length]); d.rotation.x = -Math.PI / 2; d.position.set(X, 0.6, Z); add(d, { hit: false, shadow: false });
++  }
++  // murs des maisons de tanneurs : fenêtres, balcons, peaux qui sèchent
++  for (const s of [-1, 1]) for (let k = 0; k < 6; k++) { const z = cz - 10 + k * 4.2, x = cx + s * (I.x1 - cx - 0.04);
++    for (const y of [4.2, 7.4]) box(0.08, 1.3, 0.9, M.hole, x, y, z, { hit: false, shadow: false });
++    if (k % 2 === 0) { box(1.2, 0.1, 3.2, M.darkwood, x - s * 0.6, 5.9, z + 1.6, { hit: false }); box(0.06, 0.9, 3.2, M.lattice, x - s * 1.18, 6.4, z + 1.6, { hit: false }); }
++    for (let j = 0; j < 2; j++) { const h = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.7), IM.hide); h.position.set(x - s * 0.06, 2.4 + j * 0.2, z + 1.5 + j * 1.4); h.rotation.y = -s * Math.PI / 2; add(h, { hit: false, shadow: false }); } }
++  for (let k = 0; k < 7; k++) { const x = cx - 12 + k * 4; if (Math.abs(x - cx) < 2) continue; box(0.9, 1.3, 0.08, M.hole, x, 5, I.z0 + 0.04, { hit: false, shadow: false }); const h = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.7), IM.hide); h.position.set(x + 1.3, 2.5, I.z0 + 0.06); add(h, { hit: false, shadow: false }); }
++  // terrasse de séchage en bois au-dessus de l'entrée
++  box(9, 0.15, 2.2, M.darkwood, cx - 8, 3.6, I.z1 - 1.1, { hit: false }); for (const x of [-12, -8, -4]) box(0.15, 3.6, 0.15, M.darkwood, cx + x, 1.8, I.z1 - 2.1, { collide: true });
++  for (let k = 0; k < 5; k++) { const h = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.5), IM.hide); h.position.set(cx - 11.5 + k * 1.7, 3.0, I.z1 - 2.15); add(h, { hit: false, shadow: false }); }
++  for (const [x, z] of [[-1.6, -10.5], [1.8, -6.5], [-1.7, -2], [1.9, 3.2], [12.6, 8.5], [-12.6, 9]]) barrel(cx + x, cz + z, rnd() < 0.5 ? M.rust : M.darkwood);
++  sandbags(cx + 0.2, cz - 4.2, 4, 2); crate(cx - 1.5, cz + 6.5, 1.0, 0.2); crate(cx + 12.4, cz - 11.6, 1.1, 0.3); crate(cx + 12.2, cz - 10.4, 0.8, 0.1, 0.94);
++  for (let k = 0; k < 4; k++) box(1.2, 0.5 + k * 0.05, 0.9, IM.hide, cx - 12.6, 0.25, cz - 11 + k * 1.1, { collide: true, hit: true });
++  for (const [x, z] of [[11.8, 2.3], [-11.9, -4.3], [12.4, -6.3]]) jar(cx + x, cz + z, 1.3);
++  beacon(cx, I.z0 + 0.6);
++  islEnd(I, { id: 6, name: 'PUSH THROUGH THE TANNERIES', time: '15:00 — THE TANNERIES', done: 'TANNERIES CLEARED', exit: [0, I.z0 - cz + 0.9], cp: [0, 11.6, 0],
++    enemies: [[-5.5, -6.8], [5.6, -3.2], [-8.9, 0.1], [8.9, -9.9], [1.2, -10.6], [-2.1, -3.3]], allies: [[-1.4, 10.4], [1.5, 10.8]],
++    covers: vats.map(([x, z]) => [x, z - 1.35]).concat([[0.2, -5.1], [-1.6, -11.3]]), spawn: [[0, -12.2], [-12.5, -11.8], [12.5, -11.8]], nRe: 6,
++    sun: [-20, 40, 16], sunCol: 0xfff0d8, fog: 0xd6c8ae, fogD: 0.006, expo: 1.08, sat: 0.88 });
++})();
++
++// ---------- ZONE 7 : LE FONDOUK (15:45) — caravansérail ----------
++(function buildFondouk() {
++  const GX = 7.6, GZ = 7.6, WX = 10.4, WZ = 10.4; const I = islBegin('fondouk', 0, 700, WX - 0.35, WZ - 0.35); const { cx, cz } = I; outerGround(I); islFloor(I, IM.dirt, 5, 1);
++  court(I, GX, GZ, WX, WZ, 5, 5, M.plaster); skyline(I, 18, 11, 16, 4, 10);
++  // puits central
++  const wl = new THREE.CylinderGeometry(1.05, 1.1, 0.85, 16); worldUV(wl, 2); const w = new THREE.Mesh(wl, IM.vat); w.position.set(cx, 0.425, cz); add(w, { collide: true });
++  const wt = new THREE.Mesh(new THREE.CircleGeometry(0.85, 16), M.hole); wt.rotation.x = -Math.PI / 2; wt.position.set(cx, 0.86, cz); add(wt, { hit: false });
++  for (const s of [-1, 1]) box(0.12, 2.2, 0.12, M.darkwood, cx + s * 0.95, 1.5, cz, { hit: false }); box(2.1, 0.12, 0.12, M.darkwood, cx, 2.55, cz, { hit: false });
++  const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.3), IM.rope); rope.position.set(cx, 1.9, cz); add(rope, { hit: false }); barrel(cx + 1.6, cz + 0.4, M.darkwood);
++  cart(cx - 4.2, cz + 2.6, 0.25); cart(cx + 4.6, cz - 3.2, -2.6);
++  for (const [x, z, r] of [[3.6, 3.4, 0.3], [-4.0, -3.8, -0.2], [5.8, 1.8, 0.1]]) { box(1.4, 0.8, 0.9, IM.hay, cx + x, 0.4, cz + z, { ry: r, collide: true }); box(1.3, 0.75, 0.85, IM.hay, cx + x + 0.15, 1.17, cz + z + 0.05, { ry: r + 0.15, hit: false }); }
++  sandbags(cx - 1.8, cz - 5.2, 5, 3, 0.1); sandbags(cx + 2.6, cz + 5.6, 4, 2, -0.2);
++  for (const [x, z] of [[-9.2, -9.1], [-8.2, -9.3], [-9.3, -8.0], [9.1, 8.9], [8.0, 9.2], [9.3, -9.2]]) crate(cx + x, cz + z, rr(0.8, 1.1), rr(-0.3, 0.3));
++  crate(cx - 8.8, cz - 8.8, 0.8, 0.3, 0.94); for (const [x, z] of [[9.3, -2.1], [9.3, -1.2], [-9.4, 3.1], [-9.4, 4.0]]) spiceSack(cx + x, cz + z, ['#b0581e', '#d8a640', '#7a3a1a', '#c8b88a'][rnd() * 4 | 0]);
++  for (const [x, z] of [[-9.3, 6.2], [9.2, 5.1], [-6.5, -9.4]]) jar(cx + x, cz + z, 1.4);
++  for (const [k, x] of [[0, -6], [1, -3.4], [2, 3.4], [0, 6]]) { const r = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.8, 1, 6), rugMats[k]); r.position.set(cx + x, 5.4, cz - GZ - 0.32); add(r, { hit: false }); }
++  laundry(new THREE.Vector3(cx - GX, 7.6, cz + GZ), new THREE.Vector3(cx + GX, 7.4, cz - GZ)); laundry(new THREE.Vector3(cx + GX, 7.8, cz + GZ), new THREE.Vector3(cx - GX, 7.5, cz - GZ));
++  for (const [x, z] of [[-GX, -GZ], [GX, GZ], [-GX, GZ], [GX, -GZ]]) lantern(cx + x * 0.98, 4.3, cz + z * 0.98);
++  beacon(cx, I.z0 + 0.5);
++  islEnd(I, { id: 7, name: 'SECURE THE FONDOUK', time: '15:45 — THE FONDOUK', done: 'FONDOUK SECURED', exit: [0, I.z0 - cz + 0.9], cp: [0, 9.2, 0],
++    enemies: [[-4.4, 0.8], [4.6, -5.2], [3.4, 2.0], [-8.6, -6.0], [8.6, -7.6], [-1.8, -6.8], [0.6, -8.9]], allies: [[-1.3, 8.7], [1.6, 8.9]],
++    covers: [[-4.2, 1.0], [4.6, -1.6], [-1.8, -4.4], [2.6, 4.8], [-4.0, -3.0], [3.6, 2.6], [8.9, -2.2], [-8.9, 3.5], [5.8, 1.0], [-8.4, -7.9]], spawn: [[0, -9.8], [-9.6, -9.6], [9.6, -9.6], [-9.6, 0]], nRe: 6,
++    sun: [-24, 36, 12], sunCol: 0xffe9cc, fog: 0xd8c6a8, fogD: 0.006, expo: 1.12, sat: 0.9 });
++})();
++
++// ---------- ZONE 8 : LA MÉDERSA (16:30) ----------
++(function buildMedersa() {
++  const GX = 5.6, GZ = 10.4, WX = 8.2, WZ = 13.2; const I = islBegin('medersa', 0, 1000, WX - 0.35, WZ - 0.35); const { cx, cz } = I; outerGround(I); islFloor(I, IM.marble, 3, 1);
++  court(I, GX, GZ, WX, WZ, 3, 7, MR.wall); skyline(I, 16, 12, 18, 4, 10);
++  // bassin rectangulaire central
++  const bw = 2.6, bl = 9.5; for (const s of [-1, 1]) { box(0.35, 0.5, bl, MR.zd, cx + s * (bw / 2), 0.25, cz, { collide: true }); box(bw + 0.35, 0.5, 0.35, MR.zd, cx, 0.25, cz + s * bl / 2, { collide: true }); }
++  box(bw - 0.3, 0.04, bl - 0.3, MR.water, cx, 0.38, cz, { hit: false, shadow: false });
++  for (const s of [-1, 1]) { const f = lathe([[0, 0], [0.5, 0], [0.5, 0.35], [0.62, 0.4], [0.62, 0.5], [0.12, 0.55], [0.1, 0.9], [0.3, 1.0], [0.3, 1.06], [0, 1.06]], IM.marble, cx, 0, cz + s * (bl / 2 + 1.8), 16, { collide: true }); }
++  // grand portail de la salle de prière (sortie nord) et minaret
++  portal(cx, 0, cz - WZ - 0.02, 0, 1.35); box(4.8, 1.1, 0.3, MR.stuc, cx, 5.4, cz - WZ + 0.12, { hit: false });
++  const mn = new THREE.Mesh(new THREE.BoxGeometry(4, 24, 4), M.minaret); mn.position.set(cx + 6, 12, cz - WZ - 6); add(mn, { hit: false }); box(4.6, 0.5, 4.6, MR.zd, cx + 6, 24.2, cz - WZ - 6, { hit: false }); box(2.2, 3, 2.2, M.minaret, cx + 6, 26, cz - WZ - 6, { hit: false });
++  for (const [x, z] of [[-GX, -GZ], [GX, GZ], [-GX, GZ], [GX, -GZ], [0, -GZ], [0, GZ]]) lantern(cx + x * 0.98, 4.3, cz + z * 0.98);
++  for (const [x, z] of [[-7.2, -11.6], [7.2, 11.8], [7.3, -6.0], [-7.2, 5.5]]) { box(1.6, 0.45, 0.6, MR.cedar, cx + x, 0.225, cz + z, { collide: true }); }
++  sandbags(cx - 2.8, cz - 6.6, 4, 2, 0.2); sandbags(cx + 3.0, cz + 3.6, 4, 2, -0.1); crate(cx + 3.4, cz - 8.9, 1.0, 0.2); crate(cx - 3.6, cz + 7.6, 1.0, -0.3);
++  beacon(cx, I.z0 + 0.5);
++  islEnd(I, { id: 8, name: 'CROSS THE MEDERSA', time: '16:30 — THE MEDERSA', done: 'MEDERSA CLEARED', exit: [0, I.z0 - cz + 0.9], cp: [0, 12.0, 0],
++    enemies: [[-3.0, -2.0], [3.0, -6.4], [-6.8, -9.6], [6.9, 1.5], [0.8, -11.3], [-2.6, -8.3]], allies: [[-1.4, 11.5], [1.5, 11.7]],
++    covers: [[-1.9, -1.0], [1.9, 2.0], [-1.9, 4.2], [1.9, -4.2], [-2.8, -5.6], [3.0, 4.6], [3.4, -7.8], [-3.6, 6.5], [-7.0, -10.5], [7.1, -5.0]], spawn: [[0, -12.6], [-7.6, -12.4], [7.6, -12.4]], nRe: 5,
++    sun: [-28, 32, -8], sunCol: 0xffe4c0, fog: 0xdac6a8, fogD: 0.006, expo: 1.12, sat: 0.9 });
++})();
++
++// ---------- ZONE 9 : LES JARDINS DE L'AGDAL (17:55) ----------
++(function buildGardens() {
++  const I = islBegin('gardens', 0, 1300, 24, 20); const { cx, cz } = I; outerGround(I); islFloor(I, IM.dirt, 5, 1);
++  for (const x of [-11.5, 11.5]) box(2.4, 0.03, 40, IM.bej, cx + x, 0.012, cz, { hit: false, shadow: false }); box(48, 0.03, 2.4, IM.bej, cx, 0.012, cz + 12, { hit: false, shadow: false });
++  shell(I, 6.5, M.plaster2, 1.4, 1.2); merlons(I.x0 - 0.6, I.z1 + 0.6, I.x1 + 0.6, I.z1 + 0.6, 6.5, M.plaster2); merlons(I.x0 - 0.6, I.z0 - 0.6, I.x1 + 0.6, I.z0 - 0.6, 6.5, M.plaster2);
++  merlons(I.x0 - 0.6, I.z0 - 0.6, I.x0 - 0.6, I.z1 + 0.6, 6.5, M.plaster2); merlons(I.x1 + 0.6, I.z0 - 0.6, I.x1 + 0.6, I.z1 + 0.6, 6.5, M.plaster2);
++  for (const z of [I.z0 - 0.6, I.z1 + 0.6]) for (const x of [I.x0 - 0.6, I.x1 + 0.6, cx - 8, cx + 8]) box(3, 8.5, 3, M.plaster2, x, 4.25, z, { uv: 4, collide: true, noContact: true });
++  // grand bassin (sahrij) avec parapet
++  const BX = 8, BZ0 = -9, BZ1 = 2; for (const s of [-1, 1]) { box(0.5, 0.7, BZ1 - BZ0 + 0.5, M.plasterL, cx + s * BX, 0.35, cz + (BZ0 + BZ1) / 2, { uv: 2, collide: true }); box(2 * BX + 0.5, 0.7, 0.5, M.plasterL, cx, 0.35, cz + (s < 0 ? BZ0 : BZ1), { uv: 2, collide: true }); }
++  const wat = new THREE.Mesh(new THREE.PlaneGeometry(2 * BX - 0.5, BZ1 - BZ0 - 0.5), MR.water); wat.rotation.x = -Math.PI / 2; wat.position.set(cx, 0.5, cz + (BZ0 + BZ1) / 2); add(wat, { hit: false, shadow: false });
++  // pavillon au tuiles vertes au nord du bassin
++  const PZ = cz - 14; box(7, 5.2, 0.5, M.plasterL, cx, 2.6, PZ + 2.5, { uv: 4, collide: true }); box(7, 5.2, 0.5, M.plasterL, cx, 2.6, PZ - 2.5, { uv: 4, collide: true }); box(0.5, 5.2, 5.5, M.plasterL, cx - 3.25, 2.6, PZ, { uv: 4, collide: true }); box(0.5, 5.2, 5.5, M.plasterL, cx + 3.25, 2.6, PZ, { uv: 4, collide: true });
++  box(2.0, 3.2, 0.06, M.hole, cx, 1.6, PZ + 2.78, { hit: false, shadow: false }); portal(cx, 0, PZ + 2.78, 0, 0.9);
++  const roof = new THREE.Mesh(new THREE.ConeGeometry(5.6, 3.2, 4), MR.tile); roof.rotation.y = Math.PI / 4; roof.position.set(cx, 6.8, PZ); add(roof, { hit: false }); box(7.6, 0.4, 6.1, MR.cedar, cx, 5.3, PZ, { hit: false });
++  footprints.push({ x: cx, z: PZ, w: 7, d: 5.5 });
++  // oliveraie, orangers, palmiers, haies
++  for (const x of [-21, -16, 16, 21]) for (const z of [-15, -9, -3, 3, 8, 16]) tree2(cx + x + rr(-0.6, 0.6), cz + z + rr(-0.6, 0.6), IM.olive, rr(1.5, 2.1), rr(1.2, 1.6));
++  for (const [x, z] of [[-10.5, 6], [10.5, 6], [-10.5, -14], [10.5, -14]]) tree2(cx + x, cz + z, MR.foliage, 1.9, 1.1, MR.orange);
++  palm(cx - 9.5, cz - 9.8, 10, 0.05); palm(cx + 9.6, cz + 2.8, 9, -0.06); palm(cx + 9.4, cz - 10, 11, 0.04); palm(cx - 9.4, cz + 2.9, 9.5, -0.05);
++  for (const [x, z, w] of [[-5, 7, 4], [5, 7, 4], [-13.6, -6, 3], [13.6, 0, 3], [-5, 15.5, 3], [6, 15.5, 3], [-18.5, 12, 3], [18.5, -12, 3]]) box(w, 0.95, 0.9, IM.hedge, cx + x, 0.47, cz + z, { collide: true, uv: 1 });
++  sandbags(cx - 13.2, cz + 1, 4, 2, 1.4); sandbags(cx + 12, cz - 17.5, 5, 3); crate(cx + 2.2, cz - 11, 1.0, 0.3); crate(cx - 4.4, cz - 17.8, 1.0, -0.2);
++  // l'Atlas au loin
++  for (const [x, z, r, h] of [[-120, -170, 70, 38], [-20, -200, 90, 52], [90, -180, 75, 42], [190, -150, 60, 30], [-220, -130, 60, 28]]) { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), IM.mount); m.position.set(cx + x, h / 2 - 4, cz + z); add(m, { hit: false, shadow: false }); const s2 = new THREE.Mesh(new THREE.ConeGeometry(r * 0.28, h * 0.28, 7), IM.snow); s2.position.set(cx + x, h - 4 - h * 0.14 + 0.5, cz + z); add(s2, { hit: false, shadow: false }); }
++  skyline(I, 10, 6, 10, 8, 20);
++  const EX = -18; box(2.6, 3.3, 0.06, M.hole, cx + EX, 1.65, I.z0 - 0.7, { hit: false, shadow: false }); portal(cx + EX, 0, I.z0 + 0.02, 0, 0.95); box(2.8, 3.4, 1.4, M.hole, cx + EX, 1.7, I.z0 - 0.55, { hit: false, shadow: false });
++  beacon(cx + EX, I.z0 + 0.6);
++  islEnd(I, { id: 9, name: 'CROSS THE AGDAL GARDENS', time: '17:55 — THE AGDAL GARDENS', done: 'GARDENS CLEARED', exit: [EX, I.z0 - cz + 0.9], cp: [0, 18.0, 0],
++    enemies: [[-6, 6.0], [6.5, 5.6], [-13.0, -4.0], [13.0, -2.5], [2.0, -12.0], [-16.5, -12.5], [17.5, 4.0], [-4.0, -17.0]], allies: [[-1.6, 17.5], [1.8, 17.8]],
++    covers: [[-5, 8.0], [5, 8.0], [-13.6, -4.6], [13.6, 1.4], [-8.6, 2.6], [8.6, 2.6], [2.2, -9.8], [-4.4, -16.6], [12, -16.2], [-18.5, 13.2], [-13.2, 2.2]], spawn: [[-18, -19], [8, -19], [-23, -10], [23, -10]], nRe: 6,
++    sun: [-42, 22, -14], sunCol: 0xffcf98, fog: 0xe2cba8, fogD: 0.0035, expo: 1.12, sat: 0.92 });
++})();
++
++// ---------- ZONE 10 : LES REMPARTS (18:15) — chemin de ronde face à l'océan ----------
++(function buildRamparts() {
++  const I = islBegin('ramparts', 0, 1600, 3.4, 31); const { cx, cz } = I; islFloor(I, IM.cob, 3, 0.3);
++  // parapet côté mer (ouest) avec créneaux, et parapet côté ville (est)
++  box(1.0, 1.1, 64, M.plaster2, cx - 4.0, 0.55, cz, { uv: 3, collide: true }); merlons(cx - 4.0, cz - 31.5, cx - 4.0, cz + 31.5, 1.1, M.plaster2, 1.0, 0.95, 1.0, 1.9);
++  box(0.6, 0.9, 64, M.plaster2, cx + 3.8, 0.45, cz, { uv: 3, collide: true });
++  // le mur plonge vers la mer
++  box(4, 16, 64, M.plaster2, cx - 6.4, -8, cz, { uv: 4, hit: false, noContact: true }); box(6.6, 16, 64, M.plaster2, cx + 0.2, -8.1, cz, { uv: 4, hit: false, noContact: true }); box(4, 10, 64, M.plaster, cx + 6, -5.1, cz, { uv: 4, hit: false, noContact: true });
++  const sea = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), IM.sea); sea.rotation.x = -Math.PI / 2; sea.position.set(cx - 340, -15, cz); add(sea, { hit: false, shadow: false });
++  const beach = new THREE.Mesh(new THREE.PlaneGeometry(14, 120), IM.sand); beach.rotation.x = -Math.PI / 2; beach.position.set(cx - 14, -14.9, cz); add(beach, { hit: false, shadow: false });
++  for (let k = 0; k < 14; k++) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(rr(1, 2.4)), M.plaster2); r.position.set(cx - rr(9, 16), -14.5, cz + rr(-55, 55)); add(r, { hit: false, shadow: false }); }
++  // la ville en contrebas (est)
++  const cg = new THREE.Mesh(new THREE.PlaneGeometry(260, 300), M.dirt); cg.rotation.x = -Math.PI / 2; cg.position.set(cx + 135, -10, cz); add(cg, { hit: false, shadow: false });
++  for (let i = 0; i < 70; i++) { const x = cx + rr(9, 90), z = cz + rr(-90, 90), h = rr(4, 11), w = rr(4, 9), d = rr(4, 9); box(w, h, d, [M.plaster, M.plaster2, M.plasterL][i % 3], x, -10 + h / 2, z, { uv: 4, hit: false, noContact: true, shadow: false }); }
++  const mn = new THREE.Mesh(new THREE.BoxGeometry(4, 26, 4), M.minaret); mn.position.set(cx + 38, 3, cz - 20); add(mn, { hit: false });
++  // tours traversées par le chemin de ronde
++  for (const z of [-17, 0, 17]) { const Z = cz + z;
++    for (const s of [-1, 1]) { box(3.6, 10, 6, M.plaster2, cx + s * 4.0, 2.5, Z, { uv: 4, collide: true, noContact: true }); footprints.push({ x: cx + s * 4.0, z: Z, w: 3.6, d: 6 }); }
++    box(4.4, 3.9, 6, M.plaster2, cx, 5.6, Z, { uv: 4, noContact: true }); merlons(cx - 5.8, Z - 3, cx - 5.8, Z + 3, 7.5, M.plaster2); merlons(cx + 5.8, Z - 3, cx + 5.8, Z + 3, 7.5, M.plaster2);
++    merlons(cx - 5.8, Z + 3, cx + 5.8, Z + 3, 7.5, M.plaster2); merlons(cx - 5.8, Z - 3, cx + 5.8, Z - 3, 7.5, M.plaster2);
++    for (const s of [-1, 1]) portal(cx, 0, Z + s * 3.02, s > 0 ? 0 : Math.PI, 1.0); }
++  // tour d'angle au nord (sortie)
++  const NZ = I.z0 - 3; box(12, 11, 5, M.plaster2, cx, 5.5 - 1, NZ - 0.2, { uv: 4, noContact: true }); box(2.4, 3.4, 0.06, M.hole, cx, 1.7, NZ + 2.33, { hit: false, shadow: false }); portal(cx, 0, NZ + 2.33, 0, 1.0);
++  merlons(cx - 6, NZ + 2.3, cx + 6, NZ + 2.3, 10, M.plaster2);
++  // canons, sacs de sable, caisses
++  for (const z of [-24, -8, 8, 24]) { const g = new THREE.Group(); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 2.2, 12), M.metal); c.rotation.z = Math.PI / 2; c.position.set(-0.4, 0.75, 0); g.add(c);
++    const k = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.4, 0.7), M.darkwood); k.position.set(0.2, 0.45, 0); g.add(k); for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.1, 12), M.darkwood); w.rotation.x = Math.PI / 2; w.position.set(0.2, 0.3, s * 0.4); g.add(w); }
++    g.position.set(cx - 2.6, 0, cz + z); g.traverse(o => { if (o.isMesh) { o.castShadow = true; solid.push(o); } }); world.add(g); g.updateMatrixWorld(true); colliders.push(new THREE.Box3().setFromObject(g)); }
++  sandbags(cx + 1.2, cz + 10, 4, 3, Math.PI / 2 - 1.57); sandbags(cx - 1.0, cz - 5, 4, 2); sandbags(cx + 1.4, cz - 22, 4, 3); crate(cx + 2.6, cz + 22, 1.0, 0.2); crate(cx + 2.6, cz - 12, 0.9, -0.2); crate(cx - 1.8, cz + 27, 1.0, 0.1); barrel(cx + 2.7, cz + 4); barrel(cx + 2.7, cz - 27);
++  beacon(cx, I.z0 + 0.6);
++  islEnd(I, { id: 10, name: 'RUN THE RAMPARTS', time: '18:15 — THE RAMPARTS', done: 'RAMPARTS SECURED', exit: [0, I.z0 - cz + 0.9], cp: [0, 29.5, 0],
++    enemies: [[1.6, 14.0], [-1.5, 3.4], [2.0, -3.0], [-1.2, -14.0], [1.8, -19.8], [0.2, -28.0]], allies: [[-1.4, 29.0], [1.5, 29.4]],
++    covers: [[-1.0, -6.0], [1.2, 8.9], [1.4, -23.0], [2.6, 21.0], [2.6, -13.0], [-1.8, 26.0], [-2.0, 2.4], [2.2, 2.6], [-2.0, -14.4], [2.2, -19.4]], spawn: [[0, -30.5], [1.5, -30], [-1.5, -30]], nRe: 5,
++    sun: [-72, 13, -8], sunCol: 0xffb468, fog: 0xe6b88c, fogD: 0.0032, expo: 1.16, sat: 0.95, dusk: true });
++})();
++
+ const stats = { kills: 0, shots: 0, hits: 0, t0: performance.now() };
+@@ -1676,2 +1922,5 @@
+ ];
++for (const I of ISL) { const c = I.cfg, L = ([x, z]) => [I.cx + x, I.cz + z]; ZONES.push({ ...c, isl: I, obj: new THREE.Vector3(I.cx + c.exit[0], 1.5, I.cz + c.exit[1]), exit: L(c.exit), cp: [I.cx + c.cp[0], I.cz + c.cp[1], c.cp[2]], enemies: c.enemies.map(L), allies: c.allies.map(L), covers: c.covers.map(L), spawn: c.spawn.map(L) }); }
++Object.assign(ZONES[4], { name: 'PUSH THROUGH THE RIAD', time: '17:30 — THE RIAD', done: 'RIAD CLEARED', exit: [RX, RZ - 11.8], exitR: 1.9, spawn: [[RX, RZ - 12.2], [RX - 10.3, RZ + 5.2], [RX + 10.3, RZ - 5.2]], nRe: 6 });
++ZONES[0].name = 'MOVE THROUGH THE SOUK'; ZONES[1].name = 'PUSH THROUGH THE ALLEY TO THE PLAZA'; Object.assign(ZONES[3], { name: 'HOLD THE ROOFTOPS', time: '18:40 — THE ROOFTOPS' });
+ let zoneIdx = 0, zone = ZONES[0], wave = 0, waveT = 0, missionDone = false, deadT = 0, gateOpen = false;
+@@ -1688,7 +1937,7 @@
+ function poseKneel(s, k) { const u = s.userData; u.kneel = k; }
+-function startZone(i, fromCheckpoint = false) {
+-  zoneIdx = i; zone = ZONES[i]; wave = 0; waveT = 3; gateOpen = false; gateTxt = ''; lastT = 0; gateBeacon.visible = false;
+-  clearActors(enemies); if (fromCheckpoint || i === 0) { clearActors(allies); zone.allies.forEach(([x, z], k) => { const a = spawnAlly(x, z, 0); a.userData.slot = k; }); }
++function startZone(i, fromCheckpoint = false, keep = false) {
++  zoneIdx = i; zone = ZONES[i]; wave = 0; waveT = 3; zoneT = 0; gateOpen = i === 2; gateTxt = ''; lastT = 0; gateBeacon.visible = i === 2; activateIsland(zone.isl || null);
++  if (!keep) clearActors(enemies); if (fromCheckpoint || i === 0) { clearActors(allies); zone.allies.forEach(([x, z], k) => { const a = spawnAlly(x, z, 0); a.userData.slot = k; }); }
+   zone.enemies.forEach(([x, z]) => mkEnemy(x, z));
+-  setObjective(zone); notify(i === 2 ? 'HOLD THE GATE' : 'OBJECTIVE UPDATED', 2200);
++  setObjective(zone); notify(i === 2 ? 'THE GATE IS OPEN — PUSH THROUGH' : 'OBJECTIVE UPDATED', 2200);
+ }
+@@ -1705,2 +1954,3 @@
+ function bounds(p, prevZ) {
++  for (const I of ISL) if (p.x > I.x0 - 80 && p.x < I.x1 + 80 && p.z > I.z0 - 80 && p.z < I.z1 + 80) { p.x = THREE.MathUtils.clamp(p.x, I.x0, I.x1); p.z = THREE.MathUtils.clamp(p.z, I.z0, I.z1); return; }
+   if (p.x < -250) { p.x = THREE.MathUtils.clamp(p.x, RIAD.x0, RIAD.x1); p.z = THREE.MathUtils.clamp(p.z, RIAD.z0, RIAD.vz); if (p.z > RIAD.z1 + 0.15) p.x = THREE.MathUtils.clamp(p.x, RX - 1.05, RX + 1.05); return; }
+@@ -1803,5 +2053,15 @@
+   <div style="display:grid;grid-template-columns:auto auto;gap:6px 40px;margin-top:18px;background:rgba(0,0,0,.4);padding:16px 30px"><span>ENEMIES KILLED</span><b>${stats.kills}</b><span>ACCURACY</span><b>${stats.shots ? Math.round(100 * stats.hits / stats.shots) : 0}%</b><span>TIME</span><b>${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}</b></div>
+-  <div style="opacity:.6;margin-top:16px;font-size:16px">SOUK · COURTYARD · KASBAH GATE · RIAD · ROOFTOPS</div><button onclick="location.reload()" style="font:inherit;font-size:24px;font-weight:700;padding:10px 40px;background:#e8c25a;border:0;margin-top:12px;cursor:pointer">REPLAY</button>`;
++  <div style="opacity:.6;margin-top:16px;font-size:16px">SOUK · ALLEY · KASBAH GATE · TANNERIES · FONDOUK · MEDERSA · RIAD · AGDAL GARDENS · RAMPARTS · ROOFTOPS</div><button onclick="location.reload()" style="font:inherit;font-size:24px;font-weight:700;padding:10px 40px;background:#e8c25a;border:0;margin-top:12px;cursor:pointer">REPLAY</button>`;
+   endEl.style.display = 'flex'; document.getElementById('menu').style.zIndex = 5; }
+-// --- logique de zone (appelée chaque image) ---
++// --- logique de zone (appelée chaque image) — v12 : zones OUVERTES (style Call of Duty) ---
++// on avance en atteignant la sortie de chaque zone ; tuer tous les ennemis n'est jamais obligatoire.
++const ORDER = [0, 1, 2, 5, 6, 7, 4, 8, 9, 3]; // ordre de jeu (indices de ZONES) : 10 zones
++let zoneT = 0, goingTo = -1;
++const fadeEl = document.createElement('div'); fadeEl.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .8s;z-index:15;display:flex;align-items:center;justify-content:center;color:#e8c25a;font:700 34px Rajdhani,sans-serif;letter-spacing:6px'; document.body.appendChild(fadeEl);
++function goZone(i) { if (missionDone || goingTo >= 0) return; goingTo = i; fadeEl.textContent = ZONES[i].time || ZONES[i].name; fadeEl.style.opacity = 1;
++  setTimeout(() => { const [x, z, yaw] = ZONES[i].cp; player.pos.set(x, 0, z); player.vel.set(0, 0, 0); player.yaw = yaw; player.pitch = 0; player.reserve = Math.max(player.reserve, 120); player.grenades = Math.max(player.grenades, 1); hud(); startZone(i, true); zoneLight(0); goingTo = -1; }, 900);
++  setTimeout(() => { fadeEl.style.opacity = 0; }, 2600); }
++function nextZone() { const k = ORDER.indexOf(zoneIdx); if (k >= 0 && k < ORDER.length - 1) goZone(ORDER[k + 1]); }
++function zoneNum() { return ORDER.indexOf(zoneIdx) + 1; }
++function setObjTxt(txt) { if (txt !== gateTxt) { gateTxt = txt; $('objective').innerHTML = `<b>OBJECTIVE ${zoneNum()}/10:</b> ` + txt; } }
+ function updateMission(dt) {
+@@ -1809,44 +2069,31 @@
+   if (deadT > 0) { deadT -= dt; if (deadT <= 0) respawn(); return; }
+-  const alive = enemies.filter(e => !e.userData.dead).length;
+-  if (zoneIdx === 0 && alive === 0) { notify('MARKET CLEAR', 1800); startZone(1); }
+-  else if (zoneIdx === 1 && alive === 0 && player.pos.z < -33) { startZone(2); }
++  if (goingTo >= 0) return;
++  const alive = enemies.filter(e => !e.userData.dead).length; zoneT += dt;
++  if (zoneIdx === 0) { setObjTxt(zone.name); if (player.pos.z < 6) startZone(1, false, true); }
++  else if (zoneIdx === 1) { setObjTxt(zone.name); if (player.pos.z < -33) startZone(2, false, true); }
++  else if (zoneIdx === 2) updateGate(dt, alive);
+   else if (zoneIdx === 3) updateZone4Mission(dt, alive);
+-  else if (zoneIdx === 4) updateRiadMission(dt, alive);
+-  else if (zoneIdx === 2 && gateOpen) { if (gateOpen === true && player.pos.z < -85.5) { gateOpen = 2; goRiad(); } }
+-  else if (zoneIdx === 2 && wave < 99) {
+-    waveT -= dt;
+-    // guidage : vague en cours + ennemis restants ; repère sur les derniers ennemis ; porte fermée signalée
+-    const txt = alive === 0 ? `HOLD THE GATE — WAVE ${wave + 1} / 3 INCOMING` : `HOLD THE GATE — WAVE ${Math.max(wave, 1)} / 3 — ENEMIES LEFT: ${alive}`;
+-    if (txt !== gateTxt) { gateTxt = txt; $('objective').innerHTML = '<b>OBJECTIVE:</b> ' + txt; }
+-    if (alive > 0 && alive <= 2) lastT += dt; else lastT = 0;
+-    const last = lastT > 8 ? enemies.find(e => !e.userData.dead) : null;
+-    if (last) objective.set(last.position.x, 1.5, last.position.z); else objective.copy(zone.defend).y = 1.5;
+-    if (lastT > 60) { enemies.forEach(e => { if (!e.userData.dead) { e.userData.dead = true; e.userData.hp = 0; } }); lastT = 0; } // ennemi coincé : on débloque
+-    if (player.pos.z < -74 && closedT <= 0) { notify('THE GATE OPENS AFTER WAVE 3 / 3', 2500); closedT = 8; } closedT -= dt;
+-    if (alive === 0 && waveT <= 0) {
+-      if (wave === 3) { notify('GATE SECURED — ENTER THE KASBAH', 4000); wave = 99; gateOpen = true; gateBeacon.visible = true; objective.set(0, 1.5, -86); $('objective').innerHTML = '<b>OBJECTIVE:</b> ENTER THE KASBAH — GO THROUGH THE GATE'; return; }
+-      wave++; waveT = 6; notify(`WAVE ${wave} / 3 — ENEMIES AT THE GATE`, 2200);
+-      const n = 3 + wave * 2; for (let k = 0; k < n; k++) { const side = k % 3; const x = side === 0 ? rr(-1.2, 1.2) : side === 1 ? rr(-20, -18) : rr(18, 20); const z = side === 0 ? -84 - k : rr(-77, -79); const e = mkEnemy(x, z, side !== 0 && rnd() < 0.6); }
+-    }
+-  }
++  else updateOpenZone(dt, alive);
+ }
+-function updateRiadMission(dt, alive) {
+-  waveT -= dt; if (alive > 0 || waveT > 0 || wave >= 99) return;
+-  if (wave === 1) { notify('RIAD SECURED', 3500); wave = 99; setTimeout(goRooftops, 3200); return; }
+-  wave = 1; waveT = 5; notify('WAVE 1 / 1 — ENEMY REINFORCEMENTS', 2200);
+-  const doors = [[RX, RZ - 12.2], [RX - 10.3, RZ + 5.2], [RX + 10.3, RZ - 5.2]]; for (let k = 0; k < 6; k++) { const [x, z] = doors[k % 3]; mkEnemy(x + rr(-0.5, 0.5), z + rr(-0.4, 0.4), rnd() < 0.5); }
++function updateGate(dt, alive) {
++  if (player.pos.z < -85.5) { notify('ENTERING THE KASBAH', 2000); nextZone(); return; }
++  waveT -= dt; objective.set(0, 1.5, -86);
++  setObjTxt(`ENTER THE KASBAH — GO THROUGH THE GATE` + (wave ? ` · WAVE ${wave}/3 · ENEMIES ${alive}` : ''));
++  if (wave < 3 && waveT <= 0 && (alive <= 2 || waveT < -20)) {
++    wave++; waveT = 6; notify(`WAVE ${wave} / 3 — ENEMIES AT THE GATE`, 2200);
++    const n = 3 + wave * 2; for (let k = 0; k < n; k++) { const side = k % 3; const x = side === 0 ? rr(-1.2, 1.2) : side === 1 ? rr(-20, -18) : rr(18, 20); const z = side === 0 ? -84 - k : rr(-77, -79); mkEnemy(x, z, side !== 0 && rnd() < 0.6); }
++  }
+ }
+-function goRiad() { if (missionDone) return; fadeEl.textContent = '17:30 — THE RIAD'; fadeEl.style.opacity = 1;
+-  setTimeout(() => { const [x, z, yaw] = ZONES[4].cp; player.pos.set(x, 0, z); player.vel.set(0, 0, 0); player.yaw = yaw; player.pitch = 0; player.reserve = Math.max(player.reserve, 120); player.grenades = Math.max(player.grenades, 1); hud(); startZone(4, true); zoneLight(0); }, 900);
+-  setTimeout(() => { fadeEl.style.opacity = 0; }, 2600); }
+-function updateZone4Mission(dt, alive) {
+-  waveT -= dt; if (alive > 0 || waveT > 0) return;
+-  if (wave === 2) { notify('OVERLOOK SECURED', 4000); missionDone = true; setTimeout(endMission, 3500); return; }
+-  wave++; waveT = 5; notify(`WAVE ${wave} / 2 — CONTACT ON THE ROOFTOPS`, 2200);
+-  const n = 3 + wave * 2; for (let k = 0; k < n; k++) mkEnemy(rr(348, 349.5), rr(-12, 16), rnd() < 0.4);
++function updateOpenZone(dt, alive) { // riad + 5 îlots
++  const z = zone; setObjTxt(z.name + (alive ? ` · ENEMIES ${alive}` : ''));
++  if (Math.hypot(player.pos.x - z.exit[0], player.pos.z - z.exit[1]) < (z.exitR || 2.2)) { notify(z.done, 2500); nextZone(); return; }
++  waveT -= dt;
++  if (wave === 0 && waveT <= 0 && (alive <= 2 || zoneT > 35)) { wave = 1; notify('ENEMY REINFORCEMENTS', 2200); for (let k = 0; k < (z.nRe || 5); k++) { const [x, zz] = z.spawn[k % z.spawn.length]; mkEnemy(x + rr(-0.6, 0.6), zz + rr(-0.5, 0.5), rnd() < 0.5); } }
++}
++function updateZone4Mission(dt, alive) { // finale : tenir les toits (2 vagues), fin dès que la 2e vague est réduite ou après 45 s
++  waveT -= dt; setObjTxt(zone.name + (wave ? ` · WAVE ${wave}/2 · ENEMIES ${alive}` : ''));
++  if (wave === 2 && waveT <= 0 && (alive === 0 || zoneT > 45)) { notify('OVERLOOK SECURED', 4000); missionDone = true; setTimeout(endMission, 3500); return; }
++  if (wave < 2 && waveT <= 0 && (alive <= 2 || zoneT > 25)) { wave++; waveT = 5; zoneT = 0; notify(`WAVE ${wave} / 2 — CONTACT ON THE ROOFTOPS`, 2200);
++    const n = 3 + wave * 2; for (let k = 0; k < n; k++) mkEnemy(rr(348, 349.5), rr(-12, 16), rnd() < 0.4); }
+ }
+-const fadeEl = document.createElement('div'); fadeEl.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .8s;z-index:15;display:flex;align-items:center;justify-content:center;color:#e8c25a;font:700 34px Rajdhani,sans-serif;letter-spacing:6px'; document.body.appendChild(fadeEl);
+-function goRooftops() { if (missionDone) return; fadeEl.textContent = '18:40 — THE ROOFTOPS'; fadeEl.style.opacity = 1;
+-  setTimeout(() => { zoneIdx = 3; zone = ZONES[3]; const [x, z, yaw] = zone.cp; player.pos.set(x, 0, z); player.vel.set(0, 0, 0); player.yaw = yaw; player.pitch = 0; player.reserve = Math.max(player.reserve, 120); player.grenades = Math.max(player.grenades, 1); hud(); startZone(3, true); zoneLight(0); }, 900);
+-  setTimeout(() => { fadeEl.style.opacity = 0; }, 2600); }
+ // --- éclairage selon la zone (heure qui avance) ---
+@@ -1858,2 +2105,3 @@
+   if (zoneIdx === 3) { const a = ZONES[3]; sunOff.set(...a.sun); sun.color.setHex(a.sunCol); scene.fog.color.setHex(a.fog); scene.fog.density = a.fogD; finalMat.uniforms.exposure.value = a.expo; finalMat.uniforms.sat.value = a.sat ?? 0.86; applySky(SKY_DUSK); return; }
++  if (zone.isl) { applySky(zone.dusk ? SKY_DUSK : SKY_DAY); return; } // îlots : lumière fixe posée par setObjective
+   applySky(SKY_DAY);
+@@ -1874,2 +2122,3 @@
+   if (z === 3) { player.pos.set(1.5, 0, -45); player.yaw = 0.02; player.pitch = 0.05; clearActors(allies); poseKneel(spawnAlly(-2.6, -49.4, 0), true); poseKneel(spawnAlly(-6.4, -59.8, 0.3), true); for (const [x, zz] of [[0.6, -74], [-1, -77], [7.5, -68.3]]) mkEnemy(x, zz); notify('CHECKPOINT SECURED', 60000); }
++  if (ZONES[z - 1]?.isl) { const [x, zz, yaw] = ZONES[z - 1].cp; player.pos.set(x, 0, zz); player.yaw = yaw; player.pitch = 0.03; }
+   zoneLight(0); for (const a of allies) { a.userData.kneel = a.userData.kneel || false; walkAnim(a, false, 0); }
+@@ -1938,5 +2187,6 @@
+ hud(); equip(0);
+-if (SHOT) { document.getElementById('menu').style.display = 'none'; shotSetup(); } else { const ST = +(new URLSearchParams(location.search).get('start') || 0); const zi = (ST >= 1 && ST <= ZONES.length) ? ST - 1 : 0; const [x0, z0, y0] = zi ? ZONES[zi].cp : [0.3, 42, 0]; player.pos.set(x0, 0, z0); player.yaw = y0; player.pitch = 0; startZone(zi, true); zoneLight(0); }
+-window.__medina = { player, enemies, startZone, get zoneIdx() { return zoneIdx; }, get gateOpen() { return gateOpen; }, get wave() { return wave; }, set wave(v) { wave = v; }, set waveT(v) { waveT = v; } };
++if (SHOT) { document.getElementById('menu').style.display = 'none'; shotSetup(); } else { const ST = +(new URLSearchParams(location.search).get('start') || 0); const zi = (ST >= 1 && ST <= ORDER.length) ? ORDER[ST - 1] : 0; const [x0, z0, y0] = zi ? ZONES[zi].cp : [0.3, 42, 0]; player.pos.set(x0, 0, z0); player.yaw = y0; player.pitch = 0; startZone(zi, true); zoneLight(0); }
++window.__medina = { ORDER, ISL, goZone, nextZone, updateMission, get zone() { return zone; }, player, enemies, startZone, get zoneIdx() { return zoneIdx; }, get gateOpen() { return gateOpen; }, get wave() { return wave; }, set wave(v) { wave = v; }, set waveT(v) { waveT = v; } };
+ frame();
+ window.__ready = true;
++addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); }); // pas de défilement auto au clic molette
