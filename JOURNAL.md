@@ -33,5 +33,15 @@ Dates = horloge du bac à sable (13/12/2026), non vérifiée par rapport à la d
 - ⚠️ **Anomalie relevée** au test automatisé de la v6 (sans GPU, sans pointer lock) : avance ≈ 1 m en 8 s, 3 coups en 4 s, R sans effet. Une version antérieure passait ce test. Cause non identifiée (régression v6 ou artefact du test). À vérifier en jouant dans Chrome — 1re tâche de la reprise.
 - Limite de l'ancien environnement : le jeu (2,3 Mo) et le code ne pouvaient pas être envoyés directement sur GitHub par l'outil ; d'où l'archive à déposer à la main.
 
+## 20/12/2026 — Reprise : état constaté du dépôt (session Claude, application)
+- Commits du 20/12 (« Add files via upload ») : la version présente est la **v10** (`jeu/medina_fps_v10.html`, `jeu/game_v10.js`, captures `v10_*`, `cmp_v10.jpg`). Aucune entrée de journal pour v7 à v10 : contenu de ces versions **non documenté**.
+- **Vérifié** : `src/game.js` = `jeu/game_v10.js` (même MD5, 1763 lignes, syntaxe OK). `jeu/medina_fps.html` = `jeu/medina_fps_v10.html` (même MD5). three.js du dossier `vendor/` : REVISION 187.
+- **Vérifié** : le HTML v10 contient en plus un **badge Lovable** injecté (CSS `#lovable-badge`), absent de `src/`. `python3 tools/bundle.py` produit donc un fichier un peu différent (sans badge), avec le même code de jeu.
+- **Corrigé** : `tools/test_play.js` passait `{ timeout }` en 2e argument de `waitForFunction` (= argument de la fonction, pas option) → délai réel 30 s au lieu de 60 s. Désormais `waitForFunction(..., null, { timeout: 300000 })`.
+- **Non testable ici** : en rendu logiciel (SwiftShader, sans GPU), le jeu démarre (`__ready`) mais tourne à ~0,1 i/s puis l'onglet plante après « Play ». L'anomalie v6 (déplacement/tir/rechargement) reste **non vérifiée** pour la v10.
+- PR #1 ouverte (« cause de l'anomalie v6 + test_play qui mesure les i/s réels ») : contenu non relu.
+
 ## Prochaine étape
-Voir le backlog de `CLAUDE.md` (1 : vérifier l'anomalie de tir/rechargement/déplacement).
+1. Test à la main de la v10 dans Chrome sur PC (déplacement, tir, R, molette, i/s affichés).
+2. Décider du sort de la PR #1.
+3. Reprendre le backlog de `CLAUDE.md` (géométrie moins « en blocs », AO, coucher de soleil zone 4).
