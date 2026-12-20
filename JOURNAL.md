@@ -146,9 +146,19 @@ Dates = horloge du bac à sable (13/12/2026), non vérifiée par rapport à la d
 - Défauts : murs en aplats beige-gris ; toiles = plans rigides ; tapis = quelques bannières à losanges ; étals clairsemés ; particules uniformes, pas d'ombres de contact ni de poussière au sol ; bras-cylindre, main simpliste, arme peu définie ; PNJ flous ; pas de HUD.
 - Non vérifié : i/s chez William.
 
+## 20/12/2026 — v12f / v12f2 : souk, grandes surfaces (boucle autonome, 3 notes)
+- **Référence** : `Gemini_Generated_Image_c87b2456bc424a51 (1).jpeg` (souk). L'URL raw dans `<img>` a donné une capture noire cette fois ; méthode sûre = `download_repo_file` + réduction 480×270 + base64 (notée dans CLAUDE.md, étape C).
+- **v12f** (`patches/v12f_souk_surfaces.diff`, commit f47b034) : plaques d'enduit tombé avec briques, coulures, salissures plus fortes sur tous les murs (`irregular()`), tapis kilim (`rugTex` refait), toile rayée plissée (`clothTex` refait), toiles transversales affaissées, pavés irréguliers plus chauds, façades du souk en enduit ocre (`M.ochre`).
+  - 1re version : **32/100**. Version ocre : **22/100** (trop orange et saturée, tapis « posters » : régression).
+- **v12f2** (`patches/v12f2_souk_tons.diff`, commit 1ff33ab) : enduit chaux chaud moins orange, tapis moins nombreux, drapés sur tringles, souk `expo 1.04 / sat 0.55`. Couleur moyenne mesurée ≈ référence. **32/100** : retour au niveau v12e, aucun gain. Seul critère validé : toiles et tapis suspendus.
+- **Vérifié** : syntaxe (`node --check`), capture du souk, les 2 patches réappliqués donnent exactement le fichier de travail (`cmp`).
+- **Non vérifié** : i/s chez William, rendu avec vraie carte graphique, autres zones (la toile et les salissures modifiées touchent aussi les autres zones : non recapturées).
+- **Piège rencontré** : `shot_sandbox.js` lit le HTML assemblé → relancer `bundle.py` après chaque modification (deux mesures faites par erreur sur l'ancienne version, repérées grâce à la mesure de couleur, avant de dépenser une capture).
+- **Leçon** : la note plafonne à 32 avec les retouches de textures et d'objets. Prochaines pistes à plus fort effet : bras/main visibles en vue fixe, contraste soleil/ombre franc, relief géométrique des façades, HUD visible en capture.
+- HTML complet v12f2 (10 zones) envoyé à William.
+
 ## Prochaine étape
-1. Souk : grandes surfaces d'abord — enduit des murs (écaillures, fissures, salissures, normal map), toiles affaissées avec plis, tapis berbères détaillés ; puis étals plus denses, poussière variée, débris au sol, HUD en mode shot.
-2. Arme/mains : main gantée et manche visibles en vue fixe, arme plus détaillée.
-3. Ensuite ruelle, kasbah (référence `(2)`), toits, puis les 5 nouvelles zones ; regarder les références `(3)` à `(6)`.
-4. William (facultatif) : i/s de la v12e dans le souk.
-5. Fusionner `v11` puis `v12` dans `main` après validation.
+1. Souk : bras/main visibles en vue fixe, contraste soleil/ombre (taches de soleil franches), relief géométrique des façades (encadrements, balcons, volets), HUD en mode shot.
+2. Ensuite ruelle, kasbah (référence `(2)`), toits, puis les 5 nouvelles zones ; regarder les références `(3)` à `(6)`.
+3. William : i/s de la v12f2 dans le souk (beaucoup d'objets ajoutés depuis v12d).
+4. Fusionner `v11` puis `v12` dans `main` après validation.
