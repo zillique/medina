@@ -5,7 +5,7 @@ const path = require('path'); const { chromium } = require('playwright');
   const p = await b.newPage({ viewport: process.env.SWGL ? { width: 360, height: 200 } : { width: 960, height: 540 } });
   const errs = []; p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
   await p.goto('file://' + path.resolve(__dirname, '..', 'jeu', 'medina_fps.html'));
-  await p.waitForFunction('window.__ready===true', { timeout: 60000 });
+  await p.waitForFunction('window.__ready===true', null, { timeout: 300000 });
   const st = () => p.evaluate(() => ['ammo', 'reserve', 'objdist', 'stance', 'fps'].map(i => document.getElementById(i)?.textContent).join(' | '));
   await p.click('#play', { timeout: 120000 }); await p.waitForTimeout(1500); console.log('play   ', await st());
   await p.keyboard.down('KeyW'); await p.waitForTimeout(8000); await p.keyboard.up('KeyW'); console.log('W 8s   ', await st());
