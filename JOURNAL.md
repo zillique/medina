@@ -25,13 +25,39 @@ Dates = horloge du bac à sable (13/12/2026), non vérifiée par rapport à la d
 - Non testé : molette réelle, 60 i/s.
 
 ## 13/12/2026 19:40 — Préparation de la reprise (Claude Code desktop / application / API)
-- Dépôt restructuré (archive `medina_repo.zip` livrée à l'utilisateur, à déposer à la racine du dépôt) : `jeu/`, `src/`, `src/archive/`, `vendor/three/`, `tools/`, `captures/`.
+- Dépôt restructuré : `jeu/`, `src/`, `src/archive/`, `vendor/three/`, `tools/`, `captures/`.
 - `CLAUDE.md` ajouté : règles de travail, arborescence, commandes, état, backlog priorisé, méthode de boucle visuelle.
-- `tools/bundle.py` rendu portable (chemins relatifs). **Vérifié** : reconstruit `jeu/medina_fps.html` identique à l'octet près à la v6 (même MD5).
-- `src/index.html` pointe vers `vendor/three/` : mode développement **vérifié** (chargement sans erreur via `python3 -m http.server`).
-- Ajoutés : `tools/shot.js`, `tools/test_play.js`, `package.json`, `.gitignore`. `test_play.js` **non validé** dans le bac à sable (navigateur logiciel planté) ; l'ancien script équivalent fonctionne.
-- ⚠️ **Anomalie relevée** au test automatisé de la v6 (sans GPU, sans pointer lock) : avance ≈ 1 m en 8 s, 3 coups en 4 s, R sans effet. Une version antérieure passait ce test. Cause non identifiée (régression v6 ou artefact du test). À vérifier en jouant dans Chrome — 1re tâche de la reprise.
-- Limite de l'ancien environnement : le jeu (2,3 Mo) et le code ne pouvaient pas être envoyés directement sur GitHub par l'outil ; d'où l'archive à déposer à la main.
+- `tools/bundle.py` rendu portable. **Vérifié** : reconstruit `jeu/medina_fps.html` identique à l'octet près à la v6.
+- Ajoutés : `tools/shot.js`, `tools/test_play.js`, `package.json`, `.gitignore`.
+- ⚠️ **Anomalie relevée** au test automatisé de la v6 (sans GPU) : avance ≈ 1 m en 8 s, 3 coups en 4 s, R sans effet.
+
+## Reprise (branche `reprise`) — analyse de l'anomalie v6
+Fait et vérifié dans le bac à sable :
+- Dépôt récupéré, three.js r187 (`vendor/three`) : REVISION 187. `game.js` (1596 lignes) : syntaxe OK. `bundle.py` reconstruit `jeu/medina_fps.html` sans erreur.
+- Chromium logiciel (SwiftShader, 320×180) : **0,82 image/s réelle** mesurée.
+- **Cause de l'anomalie = ralenti, pas une régression du gameplay** (déduit du code + mesure) :
+  `frame()` plafonne `dt` à 0,05 s. À 0,82 i/s, 1 s réelle = 0,04 s de jeu.
+  - Avance 8 s → ≈ 0,33 s de jeu × 4,2 m/s ≈ 1,4 m (observé ≈ 1 m, avec l'accélération).
+  - Tir 4 s → au plus 1 coup par image → ≈ 3 coups (observé 3).
+  - Rechargement M4A1 = 1,9 s de jeu → ≈ 46 s réelles nécessaires ; le test n'attend que 6 s (observé : chargeur à 27).
+  La v6 est plus lourde (post-traitement) : la version antérieure tournait à ≈ 20 i/s, donc sans ralenti.
+- **Vrai bug trouvé** : le compteur FPS additionnait le `dt` plafonné → il affichait ≈ 20 FPS même quand le jeu tournait à 1 i/s. Il masquait donc la lenteur.
+- `tools/test_play.js` : mesure maintenant les i/s réels et signale « test non concluant » sous 20 i/s (déposé sur la branche).
+
+Correctif du compteur, **fait et vérifié dans le bac à sable** (le HUD affiche maintenant « 1 FPS » en rendu logiciel), **pas encore déposé** sur GitHub (transfert du fichier impossible dans cette session). À appliquer dans `src/game.js`, fonction `frame()`, puis `python3 tools/bundle.py` :
+```js
+// avant
+const dt = Math.min(clock.getDelta(), 0.05), now = performance.now();
+fpsAcc += dt; fpsN++;
+// après
+const rawDt = clock.getDelta(), dt = Math.min(rawDt, 0.05), now = performance.now(); // dt plafonné pour le jeu, rawDt pour le compteur
+fpsAcc += rawDt; fpsN++; window.__fps = fpsN / Math.max(fpsAcc, 1e-6);
+```
+
+Non testé : jeu sur vrai PC avec GPU (i/s réels de la v6, déplacement, tir, rechargement, molette, enchaînement Kasbah → Toits).
 
 ## Prochaine étape
-Voir le backlog de `CLAUDE.md` (1 : vérifier l'anomalie de tir/rechargement/déplacement).
+1. Appliquer le correctif du compteur FPS (ci-dessus) et reconstruire le bundle.
+2. William : jouer à `jeu/medina_fps.html` dans Chrome sur PC, noter le compteur FPS et vérifier avance / tir / R / molette.
+3. Si < 60 i/s : alléger le post-traitement (option qualité) avant d'ajouter des graphismes.
+4. Puis backlog graphique de `CLAUDE.md` (point 2 : géométrie moins « en blocs »).
