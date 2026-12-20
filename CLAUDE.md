@@ -11,12 +11,12 @@ Lis ce fichier en entier, puis `JOURNAL.md`, avant toute action.
 - Proposer chaque fichier au téléchargement **une seule fois**, à la fin du travail (pas de copies répétées).
 - Livrable final = **un seul fichier HTML** (`jeu/medina_fps.html`), sans ressource externe : modèles, textures et sons générés par code.
 - **Gameplay voulu (style Call of Duty)** : zones ouvertes, on avance en atteignant la sortie ; tuer tous les ennemis n'est jamais obligatoire. Au moins 10 zones.
-- **Boucle visuelle autonome voulue** : « boucler tant que la qualité n'est pas équivalente aux références ». Claude fait ses captures lui-même (méthode en bas de ce fichier, **qui marche**) et les fait noter par le critique, sans solliciter William.
+- **Boucle visuelle autonome voulue** : « boucler tant que la qualité n'est pas équivalente aux références ». Claude fait ses captures lui-même (méthode en bas de ce fichier, **qui marche**) et les fait noter par le critique, sans solliciter William. À la fin d'un tour : envoyer à William le HTML complet mis à jour (10 zones), une seule fois.
 
 ## Comment sauvegarder sur GitHub (important)
 Dans l'application Claude, l'envoi direct d'un fichier du bac à sable (`write_sandbox_file`) **ne marche pas** (aucun identifiant de fichier fourni). Méthode qui marche :
-1. Faire un **patch** : `diff -u AVANT.js APRES.js` avec en-têtes `--- a/src/game.js` / `+++ b/src/game.js` (base = résultat du patch précédent).
-2. Le déposer avec `write_file` dans `patches/`.
+1. Faire un **patch** : `diff -u --label a/src/game.js --label b/src/game.js AVANT.js APRES.js` (base = résultat du patch précédent).
+2. Le déposer avec `write_file` dans `patches/` (afficher le patch avec `cat`, puis le recopier dans `content`).
 3. **Vérifier** : appliquer le patch à la base avec `tools/apply_patch.py`, comparer (`cmp`) au fichier du bac à sable.
 4. Le HTML (2,3 Mo) ne se dépose pas : il se reconstruit avec `tools/bundle.py`.
 5. Contrôle de syntaxe : `cp src/game.js /tmp/g.mjs && node --check /tmp/g.mjs` (un `node --check` sur `.js` ne voit pas toutes les erreurs).
@@ -30,6 +30,8 @@ python3 tools/apply_patch.py patches/v12b_vcanvas.diff         src/game.js
 python3 tools/apply_patch.py patches/v12c_canvas_cpu.diff      src/game.js
 python3 tools/apply_patch.py patches/v12d_souk.diff            src/game.js
 python3 tools/apply_patch.py patches/v12e_souk_facades.diff    src/game.js
+python3 tools/apply_patch.py patches/v12f_souk_surfaces.diff   src/game.js
+python3 tools/apply_patch.py patches/v12f2_souk_tons.diff      src/game.js
 python3 tools/apply_patch.py patches/v12a_index.diff           src/index.html
 python3 tools/bundle.py                                         # reconstruit jeu/medina_fps.html
 ```
@@ -59,7 +61,7 @@ Cahier des charges : `consigne.txt`. Cibles visuelles : `references/1_souk.jpeg`
 | Chemin | Rôle |
 |---|---|
 | `src/game.js` | **Tout le jeu**. Sur `v12` : version v10, à compléter par `patches/` |
-| `patches/` | Patches, dans l'ordre : `v11c_riad_porte`, `v11d_riad_textures`, `v12a_10zones`, `v12b_vcanvas`, `v12c_canvas_cpu`, `v12d_souk`, `v12e_souk_facades` (game.js), `v12a_index` (index.html) |
+| `patches/` | Patches, dans l'ordre : `v11c_riad_porte`, `v11d_riad_textures`, `v12a_10zones`, `v12b_vcanvas`, `v12c_canvas_cpu`, `v12d_souk`, `v12e_souk_facades`, `v12f_souk_surfaces`, `v12f2_souk_tons` (game.js), `v12a_index` (index.html) |
 | `src/index.html` | Page : HUD, menus, overlay lunette |
 | `vendor/three/` | three.js r187 |
 | `tools/bundle.py` | Assemble `vendor` + `src` → `jeu/medina_fps.html` |
@@ -85,20 +87,22 @@ ZQSD/WASD, souris, clic gauche tir, clic droit viser, molette = arme, **clic mol
 - **v11c/v11d** (branche `v11`) : riad + porte. Riad 34 i/s chez William.
 - **v12a–c** (branche `v12`) : 10 zones ouvertes, clic molette, chargement 7× plus rapide.
 - **v12d** (branche `v12`) : souk — toiles, pavés clairs, tapis, toiles tendues, sacs/paniers/jarres, poussière. **Critique souk : 28 → 32/100.**
-- **v12e** (branche `v12`, dernier patch) : souk — toiles transversales remontées, rais de lumière à bords flous, soubassements, pilastres, climatiseurs, câbles, boîtiers, enseignes, étagères de poteries, charrette de fruits, taches au sol. **Critique souk v12e : 32/100** (= v12d, aucun gain), référence `(1)`. i/s non mesurés.
+- **v12e** (branche `v12`) : souk — toiles transversales remontées, rais de lumière à bords flous, soubassements, pilastres, climatiseurs, câbles, boîtiers, enseignes, étagères de poteries, charrette de fruits, taches au sol. **Critique : 32/100** (comme v12d).
+- **v12f** (`v12f_souk_surfaces`) : façades du souk en enduit (`M.ochre`, `M.ochre2`), plaques d'enduit tombé (briques), coulures, salissures plus marquées sur TOUS les murs (`irregular()`), tapis kilim (`rugTex` refait), toile rayée plissée (`clothTex` refait, utilisée partout), toiles transversales affaissées, pavés plus irréguliers et chauds. Critique : **32** (1re version) puis **22** (version ocre trop orange/saturée : régression).
+- **v12f2** (`v12f2_souk_tons`, **dernier patch**) : enduit chaux chaud moins orange, tapis drapés sur tringles et moins nombreux, souk `expo 1.04 / sat 0.55` (couleur moyenne mesurée ≈ référence). Critique : **32/100** (retour au niveau v12e, pas de gain). Seul « toiles, tapis suspendus » validé. i/s non mesurés chez William. HTML complet v12f2 envoyé à William le 20/12.
 - **Boucle visuelle autonome : OPÉRATIONNELLE** (méthode ci-dessous).
 
 ## Backlog priorisé
-1. Souk (32/100 en v12e) — défauts du critique : murs en aplats (enduit écaillé, fissures, salissures, normal map) ; toiles rigides (les affaisser, plis) ; tapis berbères détaillés + paniers/lanternes suspendus ; étals plus denses (sacs en cônes, paniers) ; poussière de tailles variées + ombres de contact ; débris au sol, pavés moins répétitifs ; HUD visible en mode shot.
-2. Leçon v12e : petits objets ajoutés = aucun gain de note. Viser les grandes surfaces (murs, toiles) et l'arme/main au premier plan.
-3. Arme et mains : le modèle détaillé existe (`hand()`, `gloveM`, ~ligne 1087) mais à 480 px on ne voit qu'un bras-cylindre → revoir la pose / le cadrage en vue fixe avant de remodeler.
+1. **Leçon v12e→v12f2 : la note plafonne à 32.** Ajouter des objets ou retoucher les textures ne la fait pas bouger. Les reproches constants : bras-cylindre au premier plan, murs « grands plans » sans relief géométrique, pavés en grille, lumière terne sans contraste soleil/ombre, pas de HUD, image floue (480 px).
+2. Prochain essai prioritaire (plus gros effet attendu) : (a) **bras/main** visibles en mode shot (voir 3) ; (b) **contraste soleil/ombre** dans le souk (trouées de toiles plus larges → taches de soleil franches au sol et sur les murs) ; (c) **relief géométrique** des façades (encadrements de portes/fenêtres en saillie, balcons, volets) ; (d) **HUD** visible en mode shot.
+3. Arme et mains : le modèle détaillé existe (`hand()`, `gloveM`, ~ligne 1100) mais à 480 px on ne voit qu'un bras-cylindre → revoir la pose / le cadrage en vue fixe avant de remodeler.
 4. Ruelle (zone 2), kasbah (référence `(2)`), toits (référence sans numéro) ; regarder `(3)`–`(6)`.
 5. Les 5 nouvelles zones (4, 5, 6, 8, 9) : capturer, noter, corriger.
 6. Occlusion ambiante, ombres de contact ; normal/roughness maps.
 7. Garder ≥ 30 i/s chez William.
 8. Fusionner `v11` puis `v12` dans `main` (à proposer à William).
 
-## Boucle visuelle autonome — PAS À PAS (validée le 20/12, souk v12c, v12d et v12e notés ainsi)
+## Boucle visuelle autonome — PAS À PAS (validée le 20/12 : souk v12c, v12d, v12e, v12f, v12f2 notés ainsi)
 
 ### A. Installer le jeu dans le bac à sable (une fois par session)
 1. Récupérer depuis la branche `v12` avec `download_repo_file` : `src/game.js`, `src/index.html`, tous les `patches/*.diff`, `tools/apply_patch.py`, `tools/bundle.py`, `tools/shot_sandbox.js`, `vendor/three/three.module.js`, `vendor/three/three.core.js`. Ils arrivent dans `/files/input/<dossier>/` : les retrouver avec `find /files/input -type f`.
@@ -108,6 +112,7 @@ ZQSD/WASD, souris, clic gauche tir, clic droit viser, molette = arme, **clic mol
 
 ### B. Capturer une zone du jeu
 ```bash
+cd /tmp/w && python3 tools/bundle.py                     # TOUJOURS avant une capture (voir piège en E)
 cd /tmp && W=480 H=270 Q=0.5 node shot_sandbox.js 1      # 1 = souk (indice ZONES + 1)
 base64 -w0 /tmp/shots/z1.webp > /tmp/shots/z1.b64        # ≈ 20 000-26 000 caractères
 ```
@@ -116,15 +121,13 @@ Puis `browser_inspect` (largeur 960, hauteur 540) avec le champ `html` :
 → on voit la capture + on obtient un `capture_id`.
 
 ### C. Capturer la référence (À FAIRE EN PREMIER dans la réponse)
-`browser_inspect` (960×540) avec le champ `html` :
-`<html><body style="margin:0;background:#000"><img style="width:960px;height:540px;object-fit:cover;display:block" src="URL"></body></html>`
-URL (branche **main**, espaces → `%20`) :
-- souk : `https://raw.githubusercontent.com/zillique/medina/main/references/Gemini_Generated_Image_c87b2456bc424a51%20(1).jpeg`
-- kasbah (cour) : `.../references/Gemini_Generated_Image_c87b2456bc424a51%20(2).jpeg`
-- toits : `.../references/Gemini_Generated_Image_c87b2456bc424a51.jpeg`
-- anciennes : `.../references/1_souk.jpeg`, `2_ruelle.jpeg`, `3_kasbah.jpeg`, `4_toits.jpeg`
-✅ Validé le 20/12 (notation v12e) : référence `(1)` via `<img src=URL raw>` dans `html` → OK. Capture jeu : `W=640 H=360 Q=0.45 node shot_sandbox.js 1` puis `convert z1.webp -resize 480x270 -quality 55 z1s.webp` → base64 ≈ 19 300 caractères, affichée en 960×540.
-⚠️ Échecs connus (20/12, v12e) : URL passée dans le champ `url` → « Runtime.evaluate a expiré » ; image via jsDelivr → capture noire. ⚠️ Le nom exact de la référence utilisée pour les notes 28 et 32 n'a pas été noté au journal (probablement `(1)`, non vérifié) : utiliser désormais `(1)` pour le souk et le noter.
+✅ **Méthode sûre (v12f)** : télécharger la référence avec `download_repo_file` (branche `main`), la réduire `convert REF -resize 480x270^ -gravity center -extent 480x270 -quality 45 ref.webp`, puis l'afficher en base64 comme en B (≈ 20 000 caractères).
+Références (branche **main**) :
+- souk : `references/Gemini_Generated_Image_c87b2456bc424a51 (1).jpeg` (utilisée pour v12e, v12f, v12f2)
+- kasbah (cour) : `references/Gemini_Generated_Image_c87b2456bc424a51 (2).jpeg`
+- toits : `references/Gemini_Generated_Image_c87b2456bc424a51.jpeg`
+- anciennes : `references/1_souk.jpeg`, `2_ruelle.jpeg`, `3_kasbah.jpeg`, `4_toits.jpeg`
+⚠️ Échecs connus : URL raw.githubusercontent dans `<img>` → a marché pour v12e mais **capture noire** pour v12f (20/12) ; URL dans le champ `url` → « Runtime.evaluate a expiré » ; image via jsDelivr → capture noire.
 
 ### D. Faire noter par le critique
 `review_visual(capture_id = jeu, reference_capture_id = référence, criteria = …)`. **Toujours les mêmes critères** (souk ; adapter seulement le nom de la scène pour les autres zones) :
@@ -138,7 +141,9 @@ URL (branche **main**, espaces → `%20`) :
 Les `capture_id` ne valent que **dans la réponse en cours** : référence + capture + note dans le même message.
 
 ### E. Corriger et sécuriser
-Modifier `/tmp/w/src/game.js` → `node --check` sur copie `.mjs` → recapturer (B) → renoter (D) → patch (base = patch précédent) → `write_file` dans `patches/` → vérifier par `apply_patch.py` + `cmp` → mettre à jour « État », l'ordre des patches et le backlog ici → entrée `JOURNAL.md` (note obtenue, défauts restants).
+⚠️ **Piège (v12f)** : `shot_sandbox.js` lit `jeu/medina_fps.html` → **relancer `python3 tools/bundle.py` après CHAQUE modification de `src/game.js`**, sinon on capture l'ancienne version.
+💡 Contrôle gratuit avant de dépenser une capture : `convert z1.webp -format "%[fx:mean.r] %[fx:mean.g] %[fx:mean.b]" info:` et `convert z1.webp -colorspace HSL -format "%[fx:mean.g]" info:` (saturation) ; référence souk ≈ 0,36 / 0,31 / 0,25, saturation ≈ 0,28 ; v12f2 ≈ 0,33 / 0,29 / 0,22, saturation ≈ 0,26.
+Modifier `/tmp/w/src/game.js` → `node --check` sur copie `.mjs` → bundle → recapturer (B) → renoter (D) → patch (base = patch précédent) → `write_file` dans `patches/` → vérifier par `apply_patch.py` + `cmp` → mettre à jour « État », l'ordre des patches et le backlog ici → entrée `JOURNAL.md` (note obtenue, défauts restants).
 
 ### Budget par réponse
 **5 captures, 3 critiques** → 1 référence + 2 itérations (capture + note). Garder la dernière capture/critique pour ne pas finir au milieu d'un tour. **Toujours William** : sensations de jeu et i/s réels.
