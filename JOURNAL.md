@@ -40,11 +40,10 @@ Fait et vérifié dans le bac à sable :
   - Avance 8 s → ≈ 0,33 s de jeu × 4,2 m/s ≈ 1,4 m (observé ≈ 1 m, avec l'accélération).
   - Tir 4 s → au plus 1 coup par image → ≈ 3 coups (observé 3).
   - Rechargement M4A1 = 1,9 s de jeu → ≈ 46 s réelles nécessaires ; le test n'attend que 6 s (observé : chargeur à 27).
-  La v6 est plus lourde (post-traitement) : la version antérieure tournait à ≈ 20 i/s, donc sans ralenti.
-- **Vrai bug trouvé** : le compteur FPS additionnait le `dt` plafonné → il affichait ≈ 20 FPS même quand le jeu tournait à 1 i/s. Il masquait donc la lenteur.
+- **Vrai bug trouvé** : le compteur FPS additionnait le `dt` plafonné → il affichait ≈ 20 FPS même quand le jeu tournait à 1 i/s.
 - `tools/test_play.js` : mesure maintenant les i/s réels et signale « test non concluant » sous 20 i/s (déposé sur la branche).
 
-Correctif du compteur, **fait et vérifié dans le bac à sable** (le HUD affiche maintenant « 1 FPS » en rendu logiciel), **pas encore déposé** sur GitHub (transfert du fichier impossible dans cette session). À appliquer dans `src/game.js`, fonction `frame()`, puis `python3 tools/bundle.py` :
+Correctif du compteur (appliqué en v7 dans le bac à sable, **pas encore sur GitHub**) — `src/game.js`, fonction `frame()` :
 ```js
 // avant
 const dt = Math.min(clock.getDelta(), 0.05), now = performance.now();
@@ -54,10 +53,33 @@ const rawDt = clock.getDelta(), dt = Math.min(rawDt, 0.05), now = performance.no
 fpsAcc += rawDt; fpsN++; window.__fps = fpsN / Math.max(fpsAcc, 1e-6);
 ```
 
-Non testé : jeu sur vrai PC avec GPU (i/s réels de la v6, déplacement, tir, rechargement, molette, enchaînement Kasbah → Toits).
+## v7 — première passe graphique (bac à sable)
+- Correctif du compteur FPS appliqué.
+- Murs légèrement bosselés, angles et haut usés, pied assombri, ombre douce au sol le long des bâtiments.
+- Soldats refaits : genoux articulés, pose de tir à genou, gilet + porte-chargeurs, sac d'eau, radio, casque à rails, lunettes ; ennemis avec chèche et vêtements sombres.
+- Ombres plus marquées, moins de brume zones 1-3, couleurs plus chaudes et contrastées.
+- `tools/shot_all.js` créé (capture multi-zones, attente > 30 s corrigée).
+- Vérifié : chargement sans erreur, captures zones 1-3. Zone 4 non capturée.
+- Comparaison `captures/cmp_v7.jpg` (renvoyée par William, déposée commit e634fff).
+- **Jugement sur image** : v6 → v7 presque aucune différence visible ; écarts avec les références listés dans `CLAUDE.md`.
+
+## v8 — murs, chaux, arme (bac à sable)
+- Enduit : plus de taches et traces de truelle ; 16 plaques d'enduit tombé (au lieu de 9) avec briques plus petites, bord en relief et ombre ; ~380 éclats ; fissures ramifiées ; coulures ; relief 1,5 → 2,6.
+- Bas des murs bleu/vert : chaux au pinceau, couleurs atténuées, bord haut irrégulier, écaillures, bas sali.
+- M4 noire (corps, crosse, poignée) ; arme plus basse et plus loin, FOV un peu plus large.
+- **Pas fait** : gants (toujours couleur sable).
+- Vérifié : syntaxe OK, bundle OK, zones 1 et 2 chargées sans erreur et capturées.
+- `cmp_v8.jpg` (lignes Souk / Ruelle, colonnes v7 | v8 | référence) produit et proposé en téléchargement dans le chat. **Pas encore vu ni jugé** : en attente du renvoi par William.
+- **Non déposés sur GitHub** : `game.js` v8, `medina_fps.html` v8, `tools/shot_all.js` (envoi automatique impossible : pas de `file_id` visible ; retesté, même résultat).
+
+## Méthode retenue pour boucler les graphismes
+Aller-retour des captures par William (détail dans `CLAUDE.md`, section « Objectif en cours ») :
+Claude produit `cmp_vN.jpg` → téléchargement dans le chat → William le renvoie → Claude juge sur l'image, dépose dans `captures/`, corrige → passe suivante.
+Les fichiers du jeu (`game.js`, `medina_fps.html`) sont déposés à la main par William sur la branche `reprise`.
 
 ## Prochaine étape
-1. Appliquer le correctif du compteur FPS (ci-dessus) et reconstruire le bundle.
-2. William : jouer à `jeu/medina_fps.html` dans Chrome sur PC, noter le compteur FPS et vérifier avance / tir / R / molette.
-3. Si < 60 i/s : alléger le post-traitement (option qualité) avant d'ajouter des graphismes.
-4. Puis backlog graphique de `CLAUDE.md` (point 2 : géométrie moins « en blocs »).
+1. William renvoie `cmp_v8.jpg` → jugement sur image + dépôt dans `captures/`.
+2. William dépose `game_v8.js` → `src/game.js` et `medina_fps_v8.html` → `jeu/medina_fps.html`.
+3. v9 : gants, sol (terre + pavés irréguliers), encombrement des rues, poussière/brume dorée, ombres de contact.
+4. Puis horizon (palmiers, minaret, antennes, linge), zones 3 et 4.
+5. Non testé : i/s réels sur PC avec GPU (à mesurer par William avec le compteur FPS corrigé).
