@@ -1,0 +1,11 @@
+--- a/src/game.js
++++ b/src/game.js
+@@ -792,7 +792,7 @@
+ const vmRim = new THREE.DirectionalLight(0xffd8a0, 1.2); vmRim.position.set(1.5, 0.6, -2); vmScene.add(vmRim);
+ 
+ // --- textures procédurales de l'arme et des gants
+-function vcanvas(w, h = w) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
++function vcanvas(w, h = w) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })]; } // v12b : canvas en mémoire CPU (getImageData 100x plus rapide)
+ function vtex(c, rep = 1, srgb = true) { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }
+ function vspeck(g, w, h, n, a, cols, s0 = 1, s1 = 3) { for (let i = 0; i < n; i++) { g.fillStyle = cols[(vr() * cols.length) | 0]; g.globalAlpha = vrr(0, a); const s = vrr(s0, s1); g.fillRect(vr() * w, vr() * h, s, s); } g.globalAlpha = 1; }
+ function vblob(g, x, y, r, pts = 12) { g.beginPath(); for (let i = 0; i <= pts; i++) { const a = i / pts * Math.PI * 2, k = r * vrr(0.55, 1.15); g.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k * vrr(0.55, 1)); } g.closePath(); }
