@@ -1,0 +1,68 @@
+--- a/src/game.js
++++ b/src/game.js
+@@ -562,7 +562,7 @@
+   box(2 * ALLEY + 2, 9, 1.2, M.plaster, 0, 4.5, 47, { uv: 4, collide: true });
+   for (const [s, z, l] of [[-1, 41, 3.4], [-1, 34.5, 3.2], [-1, 25, 3.6], [-1, 17, 3.0], [1, 42.5, 3.0], [1, 33, 3.4], [1, 23, 3.2], [1, 15.5, 3.0], [-1, 9.5, 2.6]]) stall(s, z, l);
+   // toiture : nattes de roseau + toiles déchirées, avec des trouées (rais de lumière)
+-  const cover = [[44, 'reed', 4.2], [39.5, 'cloth', 3.4], [35, 'reed', 4.0], [30.2, 'cloth2', 3.0], [26, 'reed', 4.6], [21, 'cloth', 3.2], [16.5, 'reed', 4.4], [12, 'cloth2', 3.6], [8, 'reed', 3.2]];
++  const cover = [[44, 'cloth2', 3.6], [39.5, 'cloth', 3.0], [35, 'cloth2', 3.4], [30.2, 'cloth', 2.8], [26, 'reed', 2.4], [21, 'cloth', 3.0], [16.5, 'cloth2', 3.4], [12, 'cloth', 3.2], [8, 'cloth2', 2.8]];
+   for (const [z, k, w] of cover) {
+     const p = new THREE.Mesh(new THREE.PlaneGeometry(2 * ALLEY + 0.6, w, 8, 4), M[k]); const pos = p.geometry.attributes.position;
+     for (let i = 0; i < pos.count; i++) pos.setZ(i, -Math.cos(pos.getX(i) / ALLEY * 1.4) * (k === 'reed' ? 0.12 : 0.45) + rr(-0.04, 0.04));
+@@ -584,6 +584,56 @@
+   const r2 = new THREE.InstancedMesh(rubbleGeo, new THREE.MeshStandardMaterial({ color: 0x9c8466, roughness: 1 }), 160); for (let i = 0; i < 160; i++) { dm.position.set(rr(-ALLEY + 0.3, ALLEY - 0.3), 0.02, rr(7, 45)); dm.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3); const s = rr(0.2, 1.1); dm.scale.set(s, s * 0.5, s); dm.updateMatrix(); r2.setMatrixAt(i, dm.matrix); } r2.receiveShadow = true; world.add(r2);
+   for (let i = 0; i < 10; i++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(rr(0.3, 0.7), rr(0.2, 0.5)), new THREE.MeshStandardMaterial({ color: pick([0xb09060, 0x9a7a50, 0xd8d0c0]), roughness: 1 })); p.rotation.set(-Math.PI / 2, 0, rnd() * 3); p.position.set(rr(-2, 2), 0.012, rr(8, 40)); add(p, { shadow: false, hit: false }); }
+ }
++
++// --- v12d : SOUK plus proche de la référence (pavés, textiles suspendus, étals, poussière) ---
++{
++  // pavés irréguliers clairs, joints sombres
++  const S = 1024, [c, g] = canvas(S), [ch, gh] = canvas(S);
++  g.fillStyle = '#4a3c2e'; g.fillRect(0, 0, S, S); gh.fillStyle = '#000'; gh.fillRect(0, 0, S, S);
++  const rows = 16; let y = 0;
++  for (let r = 0; r < rows; r++) { const h = S / rows; let x = -rnd() * 40;
++    while (x < S) { const w = rr(44, 86), gap = 5;
++      for (const ox of [0, -S, S]) { const X = x + ox + gap / 2, Y = y + gap / 2, W = w - gap, H = h - gap, R = rr(10, 20);
++        const v = rr(0.75, 1.1), base = pick([[176, 160, 136], [160, 146, 124], [190, 172, 146], [150, 132, 110], [170, 150, 122]]);
++        const col = base.map(k => Math.round(k * v));
++        g.fillStyle = `rgb(${col})`; g.beginPath(); g.roundRect(X, Y, W, H, R); g.fill();
++        const gr = g.createRadialGradient(X + W * 0.4, Y + H * 0.35, 2, X + W / 2, Y + H / 2, W * 0.7); gr.addColorStop(0, 'rgba(255,245,220,.18)'); gr.addColorStop(1, 'rgba(40,25,10,.28)'); g.fillStyle = gr; g.beginPath(); g.roundRect(X, Y, W, H, R); g.fill();
++        for (let k = 0; k < 14; k++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '60,45,30' : '230,215,190'},${rr(0.05, 0.15)})`; g.fillRect(X + rnd() * W, Y + rnd() * H, rr(2, 7), rr(2, 7)); }
++        const hg = gh.createRadialGradient(X + W / 2, Y + H / 2, 1, X + W / 2, Y + H / 2, Math.max(W, H) * 0.6); hg.addColorStop(0, '#fff'); hg.addColorStop(1, '#555'); gh.fillStyle = hg; gh.beginPath(); gh.roundRect(X, Y, W, H, R); gh.fill(); }
++      x += w; }
++    y += h; }
++  // poussière / sable dans les joints
++  for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(150,120,85,${rr(0.1, 0.35)})`; g.fillRect(rnd() * S, rnd() * S, rr(1, 4), rr(1, 4)); }
++  const tc = tex(c, 1), th = tex(ch, 1, false); const L = 42, Wd = 2 * ALLEY + 1;
++  for (const t of [tc, th]) t.repeat.set(Wd / 3.2, L / 3.2);
++  const fm = new THREE.MeshStandardMaterial({ map: tc, bumpMap: th, bumpScale: 3, roughness: 0.92 });
++  const fl = new THREE.Mesh(new THREE.PlaneGeometry(Wd, L), fm); fl.rotation.x = -Math.PI / 2; fl.position.set(0, 0.006, 27); add(fl, { shadow: false, hit: true });
++  // papiers et débris au sol
++  for (let i = 0; i < 26; i++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(rr(0.12, 0.35), rr(0.1, 0.25)), new THREE.MeshStandardMaterial({ color: pick([0xe8e0d0, 0xd8c8a8, 0xb89868, 0xc04030]), roughness: 1 })); p.rotation.set(-Math.PI / 2, 0, rnd() * 6); p.position.set(rr(-ALLEY + 0.4, ALLEY - 0.4), 0.014, rr(7, 46)); add(p, { shadow: false, hit: false }); }
++  // tapis et textiles suspendus aux façades (2 à 4,5 m)
++  const textile = [...rugMats, M.cloth2, M.awning];
++  for (let z = 8; z < 46; z += rr(1.3, 2.2)) for (const sd of [-1, 1]) if (rnd() < 0.7) {
++    const w = rr(0.7, 1.2), h = rr(1.2, 2.2); const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h, 1, 6), pick(textile)); const pos = p.geometry.attributes.position; const ph = rnd() * 6; for (let k = 0; k < pos.count; k++) pos.setZ(k, Math.sin(pos.getY(k) * 3 + ph) * 0.05);
++    p.position.set(sd * (ALLEY - 0.1), rr(3.3, 4.6), z); p.rotation.y = -sd * Math.PI / 2; p.rotation.x = rr(-0.08, 0.08); add(p, { hit: false });
++    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, w + 0.2, 5), M.darkwood); bar.rotation.x = Math.PI / 2; bar.position.set(sd * (ALLEY - 0.12), p.position.y + h / 2, z); add(bar, { hit: false, shadow: false }); }
++  // toiles tendues en travers de la rue (affaissées, sous la couverture)
++  for (let z = 9.5; z < 45; z += rr(2.6, 3.6)) { const w = rr(1.4, 2.4); const p = new THREE.Mesh(new THREE.PlaneGeometry(2 * ALLEY - 0.2, w, 10, 4), pick([M.cloth, M.cloth2, M.awning, rugMats[1]])); const pos = p.geometry.attributes.position;
++    for (let i = 0; i < pos.count; i++) { const u = pos.getX(i) / ALLEY; pos.setZ(i, -(1 - u * u) * rr(0.45, 0.6) + Math.sin(pos.getY(i) * 4 + u * 3) * 0.04); }
++    p.geometry.computeVertexNormals(); p.rotation.x = -Math.PI / 2 + rr(-0.1, 0.1); p.position.set(0, rr(4.4, 4.9), z); add(p, { hit: false });
++    catenary(new THREE.Vector3(-ALLEY, p.position.y + 0.05, z - w / 2), new THREE.Vector3(ALLEY, p.position.y + 0.05, z - w / 2), 0.5, 0.01); }
++  // étals plus garnis : sacs d'épices, paniers, poteries le long des murs
++  for (let z = 8.5; z < 45; z += rr(0.9, 1.6)) { const sd = rnd() < 0.5 ? -1 : 1, x = sd * (ALLEY - 0.35), k = rnd();
++    if (k < 0.4) spiceSack(x, z, (z * 7) | 0); else if (k < 0.65) basket(x, z, rr(0.22, 0.32), rr(0.35, 0.55)); else jar(x, z, rr(0.6, 1.1)); }
++  // poussière en suspension (particules chaudes, éclairées)
++  const N = 1400, pg = new THREE.BufferGeometry(), pp = new Float32Array(N * 3);
++  for (let i = 0; i < N; i++) { pp[i * 3] = rr(-ALLEY, ALLEY); pp[i * 3 + 1] = rr(0.2, 5); pp[i * 3 + 2] = rr(6, 46); }
++  pg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
++  const [dc, dg] = canvas(32); const rg = dg.createRadialGradient(16, 16, 0, 16, 16, 16); rg.addColorStop(0, 'rgba(255,235,190,1)'); rg.addColorStop(1, 'rgba(255,235,190,0)'); dg.fillStyle = rg; dg.fillRect(0, 0, 32, 32);
++  const dust = new THREE.Points(pg, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(dc), size: 0.045, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffd9a0 }));
++  world.add(dust);
++  // voile de poussière dans les rais (plans doux)
++  for (let z = 10; z < 46; z += 4) { const v = new THREE.Mesh(new THREE.PlaneGeometry(2 * ALLEY, 4.5), new THREE.MeshBasicMaterial({ map: shaftTex, transparent: true, opacity: 0.06, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffe0b0 })); v.position.set(0, 2.4, z); world.add(v); }
++}
+ // --- v10 : encombrement de la ruelle (sacs de grain, jarres, paniers, sacs de sable) ---
+ {
+   const sackM = new THREE.MeshStandardMaterial({ map: T.burlap, color: 0xb8a888, bumpMap: T.burlap, bumpScale: 1.5, roughness: 1 });
