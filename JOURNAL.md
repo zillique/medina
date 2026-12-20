@@ -157,8 +157,23 @@ Dates = horloge du bac à sable (13/12/2026), non vérifiée par rapport à la d
 - **Leçon** : la note plafonne à 32 avec les retouches de textures et d'objets. Prochaines pistes à plus fort effet : bras/main visibles en vue fixe, contraste soleil/ombre franc, relief géométrique des façades, HUD visible en capture.
 - HTML complet v12f2 (10 zones) envoyé à William.
 
+## 20/12/2026 — Retour de William sur la v12f2
+- **20 i/s dans le souk** (contre 24-26 en v10) : les ajouts du souk coûtent cher.
+- **Demande** : les zones doivent communiquer **sans interruption ni écran noir** — une seule grande carte avec des parties, comme dans Call of Duty.
+
+## 20/12/2026 — v13a : MONDE CONTINU (branche `v13`, `patches/v13a_monde_continu.diff`, après v12f2, commit 4576a6e)
+- **Carte** : toutes les zones alignées vers le nord (x = 0) derrière la porte de la kasbah, chacune reliée à la suivante par une **ruelle** pavée à hauts murs (arcs, fenêtres sombres, lanterne) de 12 à 18 m. Positions dans `LAY` : tanneries z -116,8 ; fondouk -153,6 ; médersa -190,4 ; riad -240,75 (déplacé de x -300 à x 0) ; jardins -289,75 ; remparts -355,95. Les **toits** (construits en coordonnées fixes) sont placés dans un groupe `ROOFG` décalé (`LAY.DX = -250`, `LAY.DZ ≈ -395,65`) ; on y arrive par une **passerelle en hauteur** (piliers, parapets, lanternes) qui part de la tour nord des remparts, percée pour l'occasion.
+- **Portes ouvertes** : mur nord du riad coupé (porte de 2,4 m), mur du fond du vestibule enlevé ; sortie des jardins = porte nord centrale (ancienne porte nord-ouest laissée en décor, halo retiré) ; fausses portes noires des passages enlevées par `carve()`.
+- **Nettoyage** : `carve()` enlève décors et colliders dans les passages (petits objets et plans minces seulement, sauf passerelle) ; `cull()` a retiré **236** décors de la carte principale derrière la kasbah et **72** éléments de la ville des remparts (côté est, remplacée par la ville des toits). Maisons de fond des îlots (`skyline`) supprimées au nord et au sud. Sols extérieurs des îlots réduits (plus de plans de 320 m qui se chevauchent).
+- **Jeu** : plus de fondu ni de téléportation entre zones. `seamless()` crée les ennemis de la zone suivante quand on approche de la sortie, puis active la zone en franchissant sa face sud (`enterZone` : objectif, munitions ≥ 120, grenade ≥ 1, ennemis de l'ancienne zone retirés). Les alliés suivent le joueur quand leur poste est à plus de 22 m. Les ennemis gardent les abris de leur propre zone (`userData.zc`).
+- **Lumière** : transition douce (≈ 1,4 s) vers l'heure de chaque zone, ciel mélangé jour/crépuscule (`applySkyMix`).
+- **Performance** : seuls la zone courante et ses voisines sont affichées ; le riad et la ville des toits ne sont plus dessinés pendant le souk (avant, ils faisaient partie du groupe toujours visible). Effet sur les i/s **non mesuré**.
+- **Vérifié (bac à sable, sans GPU)** : syntaxe OK ; aucune erreur de page ; **test de marche** des 7 passages (porte → tanneries → fondouk → médersa → riad → jardins → remparts → passerelle → toits) par pas de 0,25 m avec les collisions : aucun blocage, changement de zone à chaque fois ; zone des toits : 2 vagues lancées (17 ennemis). Capture 2×2 vue par moi (arche vers la ruelle, ruelle vers le fondouk, porte nord du riad, tour des remparts) : passages ouverts, pas de mur ni de fausse porte noire. Patch relu depuis GitHub et appliqué à la v12f2 → identique au fichier de travail (`cmp`).
+- **Non vérifié** : i/s chez William ; sensations de jeu ; combats pendant les passages ; écran de fin (non détecté par mon test) ; aspect des ruelles en détail ; une maison voisine du riad touche peut-être la ruelle sud (bord à x = -0,6, gardée par `carve`). Pas de note du critique (changement de structure, pas de graphisme).
+
 ## Prochaine étape
-1. Souk : bras/main visibles en vue fixe, contraste soleil/ombre (taches de soleil franches), relief géométrique des façades (encadrements, balcons, volets), HUD en mode shot.
-2. Ensuite ruelle, kasbah (référence `(2)`), toits, puis les 5 nouvelles zones ; regarder les références `(3)` à `(6)`.
-3. William : i/s de la v12f2 dans le souk (beaucoup d'objets ajoutés depuis v12d).
-4. Fusionner `v11` puis `v12` dans `main` après validation.
+1. William : jouer la v13a d'un bout à l'autre, donner les i/s (souk et autres zones) et les endroits bloquants.
+2. i/s du souk (20) : alléger particules et plans, fusionner des géométries.
+3. Habiller les ruelles de liaison et les capturer.
+4. Souk : bras/main visibles en vue fixe, contraste soleil/ombre, relief des façades, HUD en mode shot. Puis ruelle, kasbah (référence `(2)`), toits, îlots.
+5. Fusionner `v11`, `v12`, `v13` dans `main` après validation.
