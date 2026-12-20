@@ -1,0 +1,76 @@
+--- a/src/game.js
++++ b/src/game.js
+@@ -522,7 +522,7 @@
+ M.rust = M.rustB; // bidons rouillés (ancien bleu uni)
+ const spiceCols = [0xc0451e, 0xd9a21b, 0x8a2a1a, 0xb86a2a, 0x6a7a2a, 0xe0c060, 0x9a3a20];
+ const spiceMats = spiceCols.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 1 }));
+-const shaftTex = (() => { const [c, g] = canvas(64, 256); const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, 'rgba(255,240,200,0)'); gr.addColorStop(0.3, 'rgba(255,240,200,1)'); gr.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 256); const g2 = g.createLinearGradient(0, 0, 64, 0); return new THREE.CanvasTexture(c); })();
++const shaftTex = (() => { const [c, g] = canvas(64, 256); const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, 'rgba(255,240,200,0)'); gr.addColorStop(0.3, 'rgba(255,240,200,1)'); gr.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 256); const g2 = g.createLinearGradient(0, 0, 64, 0); g2.addColorStop(0, 'rgba(0,0,0,0)'); g2.addColorStop(0.5, 'rgba(0,0,0,1)'); g2.addColorStop(1, 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'destination-in'; g.fillStyle = g2; g.fillRect(0, 0, 64, 256); g.globalCompositeOperation = 'source-over'; return new THREE.CanvasTexture(c); })();
+ const shaftMat = new THREE.MeshBasicMaterial({ map: shaftTex, transparent: true, opacity: 0.11, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+ 
+ function lathe(pts, mat, x, y, z, seg = 16, o = {}) { const m = new THREE.Mesh(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg), mat); m.position.set(x, y, z); return add(m, o); }
+@@ -619,7 +619,7 @@
+   // toiles tendues en travers de la rue (affaissées, sous la couverture)
+   for (let z = 9.5; z < 45; z += rr(2.6, 3.6)) { const w = rr(1.4, 2.4); const p = new THREE.Mesh(new THREE.PlaneGeometry(2 * ALLEY - 0.2, w, 10, 4), pick([M.cloth, M.cloth2, M.awning, rugMats[1]])); const pos = p.geometry.attributes.position;
+     for (let i = 0; i < pos.count; i++) { const u = pos.getX(i) / ALLEY; pos.setZ(i, -(1 - u * u) * rr(0.45, 0.6) + Math.sin(pos.getY(i) * 4 + u * 3) * 0.04); }
+-    p.geometry.computeVertexNormals(); p.rotation.x = -Math.PI / 2 + rr(-0.1, 0.1); p.position.set(0, rr(4.4, 4.9), z); add(p, { hit: false });
++    p.geometry.computeVertexNormals(); p.rotation.x = -Math.PI / 2 + rr(-0.1, 0.1); p.position.set(0, rr(5.0, 5.3), z); if (z > 28.5 && z < 33.5) p.visible = false; add(p, { hit: false });
+     catenary(new THREE.Vector3(-ALLEY, p.position.y + 0.05, z - w / 2), new THREE.Vector3(ALLEY, p.position.y + 0.05, z - w / 2), 0.5, 0.01); }
+   // étals plus garnis : sacs d'épices, paniers, poteries le long des murs
+   for (let z = 8.5; z < 45; z += rr(0.9, 1.6)) { const sd = rnd() < 0.5 ? -1 : 1, x = sd * (ALLEY - 0.35), k = rnd();
+@@ -634,6 +634,55 @@
+   // voile de poussière dans les rais (plans doux)
+   for (let z = 10; z < 46; z += 4) { const v = new THREE.Mesh(new THREE.PlaneGeometry(2 * ALLEY, 4.5), new THREE.MeshBasicMaterial({ map: shaftTex, transparent: true, opacity: 0.06, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffe0b0 })); v.position.set(0, 2.4, z); world.add(v); }
+ }
++// --- v12e : SOUK — façades vivantes (soubassement, pilastres, clims, câbles, enseignes), étagères de poteries, charrette, salissures au sol ---
++{
++  const Z0 = 8, Z1 = 46;
++  const damp = new THREE.MeshStandardMaterial({ map: T.plaster2, color: 0x8a7a62, bumpMap: T.plaster2H, bumpScale: 1.6, roughness: 1 });
++  const acM = new THREE.MeshStandardMaterial({ color: 0xd8d4c8, roughness: 0.6, metalness: 0.1 });
++  const grillM = new THREE.MeshStandardMaterial({ color: 0x3a3a38, roughness: 0.7, metalness: 0.4 });
++  const rust = new THREE.MeshStandardMaterial({ color: 0x6a4a32, roughness: 0.8, metalness: 0.3 });
++  const signM = [0x2a5a4a, 0x8a2a20, 0x2a3a6a, 0xc8a040].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 }));
++  const pots = [M.terra, new THREE.MeshStandardMaterial({ color: 0x2f5f8a, roughness: 0.4 }), new THREE.MeshStandardMaterial({ color: 0x3f7a4a, roughness: 0.4 }), new THREE.MeshStandardMaterial({ color: 0xc89a50, roughness: 0.5 })];
++  for (const sd of [-1, 1]) {
++    const xf = sd * ALLEY;
++    // soubassement humide et épaissi (casse l'aplat du bas de mur)
++    for (let z = Z0; z < Z1; ) { const l = rr(2.5, 6); box(0.14, rr(0.5, 0.95), l, damp, xf - sd * 0.06, 0.35, z + l / 2, { uv: 2, shadow: false, hit: false }); z += l + rr(0, 1.5); }
++    // pilastres / décrochements de façade
++    for (let z = Z0 + rr(1, 3); z < Z1; z += rr(3.5, 6.5)) { const w = rr(0.35, 0.7), d = rr(0.12, 0.28); box(d, rr(5, 7.5), w, pick([M.plaster, M.plaster2, M.plasterL]), xf - sd * d / 2, 3.4, z, { uv: 3, hit: false }); }
++    // climatiseurs + tuyaux d'écoulement
++    for (let z = Z0 + rr(2, 5); z < Z1; z += rr(5, 9)) { const y = rr(3.6, 5.2);
++      box(0.45, 0.55, 0.8, acM, xf - sd * 0.25, y, z, { hit: false }); box(0.02, 0.42, 0.62, grillM, xf - sd * 0.48, y, z, { shadow: false, hit: false });
++      box(0.3, 0.04, 0.04, rust, xf - sd * 0.15, y - 0.32, z + 0.3, { hit: false }); box(0.03, y - 0.3, 0.03, rust, xf - sd * 0.04, (y - 0.3) / 2, z + 0.42, { hit: false }); }
++    // câbles électriques le long des façades + boîtiers
++    for (let k = 0; k < 3; k++) { const y = rr(3.2, 5.8); catenary(new THREE.Vector3(xf - sd * 0.05, y, Z0), new THREE.Vector3(xf - sd * 0.05, y + rr(-0.4, 0.4), Z1), rr(0.15, 0.4), 0.012); }
++    for (let z = Z0 + 3; z < Z1; z += rr(6, 10)) box(0.12, 0.4, 0.3, grillM, xf - sd * 0.07, rr(2.4, 3.2), z, { hit: false });
++    // enseignes en drapeau
++    for (let z = Z0 + rr(2, 4); z < Z1; z += rr(7, 11)) { const y = rr(3.0, 3.6); box(0.04, 0.04, 0.9, rust, xf - sd * 0.45, y + 0.3, z, { hit: false }); box(0.7, 0.45, 0.04, pick(signM), xf - sd * 0.55, y, z, { hit: false }); }
++  }
++  // câbles en travers de la rue (désordre aérien)
++  for (let z = Z0 + 1; z < Z1; z += rr(2.5, 4.5)) catenary(new THREE.Vector3(-ALLEY, rr(4.6, 5.4), z), new THREE.Vector3(ALLEY, rr(4.6, 5.4), z + rr(-1.5, 1.5)), rr(0.25, 0.6), 0.01);
++  // étagères de poteries contre les murs
++  for (const [sd, z] of [[-1, 12], [1, 17.5], [-1, 26.5], [1, 34], [-1, 41]]) { const x = sd * (ALLEY - 0.3);
++    for (const dz of [-0.7, 0.7]) box(0.06, 1.9, 0.06, M.darkwood, x, 0.95, z + dz, { hit: false });
++    for (const y of [0.45, 1.05, 1.65]) { box(0.45, 0.05, 1.5, M.wood, x, y, z, { hit: false });
++      for (let dz = -0.55; dz <= 0.56; dz += rr(0.22, 0.32)) { const s = rr(0.28, 0.45), m = pick(pots);
++        lathe([[0, 0], [0.12, 0], [0.22, 0.18], [0.2, 0.42], [0.1, 0.6], [0.13, 0.7]].map(p => [p[0] * s, p[1] * s]), m, x, y + 0.025, z + dz, 12, { hit: false }); } } }
++  // charrette de fruits
++  { const x = -1.6, z = 20.5, g = new THREE.Group();
++    const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.35, 1.8), M.wood); body.position.y = 0.75; g.add(body);
++    for (const sx of [-0.6, 0.6]) { const wh = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.05, 6, 16), M.darkwood); wh.rotation.y = Math.PI / 2; wh.position.set(sx, 0.36, 0); g.add(wh); }
++    for (const sz of [-1, 1]) { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.4, 5), M.darkwood); h.rotation.x = Math.PI / 2; h.position.set(sz * 0.4, 0.8, 1.5); g.add(h); }
++    const fm = [0xe07a1a, 0xd0b020, 0x9a2a20, 0x6a9a30].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }));
++    const sph = new THREE.SphereGeometry(0.075, 8, 6);
++    for (let i = 0; i < 90; i++) { const f = new THREE.Mesh(sph, fm[(i / 23) | 0 % 4] || fm[0]); const u = rr(-0.48, 0.48), v = rr(-0.82, 0.82); f.position.set(u, 0.98 + (0.48 - Math.abs(u)) * 0.35 * (0.9 - Math.abs(v) * 0.3) + rnd() * 0.04, v); g.add(f); }
++    g.position.set(x, 0, z); g.rotation.y = 0.12; g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); world.add(g);
++    box(1.1, 0.9, 1.8, M.hole, x, 0.45, z, { collide: true, hit: false }).visible = false; }
++  // salissures et taches au sol (cassent la répétition des pavés)
++  { const [c, g] = canvas(256); const rg = g.createRadialGradient(128, 128, 10, 128, 128, 128); rg.addColorStop(0, 'rgba(70,52,34,0.55)'); rg.addColorStop(1, 'rgba(70,52,34,0)'); g.fillStyle = rg; g.fillRect(0, 0, 256, 256);
++    for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(60,45,30,${rr(0.05, 0.2)})`; g.fillRect(rnd() * 256, rnd() * 256, rr(1, 5), rr(1, 5)); }
++    const dm = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, color: 0xffffff, opacity: 0.55 });
++    for (let i = 0; i < 22; i++) { const s = rr(1, 3.2); const d = new THREE.Mesh(new THREE.PlaneGeometry(s, s * rr(0.6, 1.4)), dm); d.rotation.x = -Math.PI / 2; d.rotation.z = rnd() * 6; d.position.set(rr(-ALLEY + 0.5, ALLEY - 0.5), 0.012, rr(8, 46)); d.renderOrder = 1; world.add(d); } }
++}
+ // --- v10 : encombrement de la ruelle (sacs de grain, jarres, paniers, sacs de sable) ---
+ {
+   const sackM = new THREE.MeshStandardMaterial({ map: T.burlap, color: 0xb8a888, bumpMap: T.burlap, bumpScale: 1.5, roughness: 1 });
