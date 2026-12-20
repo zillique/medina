@@ -2,6 +2,15 @@
 
 Lis ce fichier en entier, puis `JOURNAL.md`, avant toute action.
 
+## ▶ DÉMARRAGE RAPIDE D'UNE NOUVELLE SESSION (écrit le 20/12 à la clôture de la discussion)
+**Phrase à donner à Claude** : « Récupère le dépôt zillique/medina, branche `v13`, lis `CLAUDE.md` puis `JOURNAL.md`, reconstruis la v13a dans le bac à sable et reprends le backlog. »
+1. **Branche de travail = `v13`** (la plus récente ; elle contient tout : v11 + v12 + v13). `main` = v10. PR ouverte : `reprise-v10` → `main`. Branches `v11`, `v12` = étapes intermédiaires, déjà incluses dans `v13`.
+2. **Reconstruire le jeu** : section « Boucle visuelle autonome — PAS À PAS », étape A (télécharger, appliquer les 11 patches dans l'ordre, `bundle.py`).
+3. **Contrôle obligatoire** : après les 10 patches de `game.js`, on doit obtenir **264 241 octets, md5 `1d6f1006fb763dd96755503cc7c092f8`** (= v13a, vérifié le 20/12 en rejouant toute la chaîne depuis GitHub). Si ce n'est pas le cas, ne pas travailler dessus : chercher le patch fautif (`apply_patch.py` dit la ligne).
+4. **Lire le backlog** (plus bas) et la dernière entrée de `JOURNAL.md`, puis demander à William ses résultats de test de la v13a s'il ne les a pas donnés.
+5. **Gauntlet Loop (boucle visuelle)** : étapes A à E plus bas. Résumé : capture du jeu dans le bac à sable (`shot_sandbox.js`, WebP 480×270) → affichée en base64 dans `browser_inspect` ; référence de William (branche `main`) réduite pareil et affichée de la même façon **en premier** ; `review_visual` avec les 7 critères fixes et `reference_capture_id` ; corriger ; recapturer ; renoter. Budget par réponse : 5 captures, 3 notes. Ne jamais baisser les critères. Dernière note : **souk 32/100** (plafond depuis v12d).
+6. **Sécuriser après chaque étape** (règle de William) : patch → `write_file` dans `patches/` → **retélécharger depuis GitHub et rejouer la chaîne complète** (pas seulement le dernier patch) → `CLAUDE.md` + `JOURNAL.md`. Livrer le HTML complet à William **une seule fois** en fin de tour.
+
 ## Règles de travail (demandées par l'utilisateur, William)
 - Répondre **en français**, simplement et brièvement.
 - **Sécuriser CHAQUE avancée, sans attendre qu'on le demande** (au cas où la session coupe) : après chaque étape réelle (correction, nouvelle zone, amélioration visuelle, test utilisateur, essai d'outil), commit sur `zillique/medina` **ET** mise à jour de `CLAUDE.md` (section « État ») **ET** entrée datée dans `JOURNAL.md`. Jamais de travail laissé seulement dans le bac à sable.
@@ -15,10 +24,11 @@ Lis ce fichier en entier, puis `JOURNAL.md`, avant toute action.
 - **Boucle visuelle autonome voulue** : « boucler tant que la qualité n'est pas équivalente aux références ». Claude fait ses captures lui-même (méthode en bas de ce fichier, **qui marche**) et les fait noter par le critique, sans solliciter William. À la fin d'un tour : envoyer à William le HTML complet mis à jour (10 zones), une seule fois.
 
 ## Comment sauvegarder sur GitHub (important)
-Dans l'application Claude, l'envoi direct d'un fichier du bac à sable (`write_sandbox_file`) **ne marche pas** (aucun identifiant de fichier fourni). Méthode qui marche :
+Dans l'application Claude, l'envoi direct d'un fichier du bac à sable (`write_sandbox_file`) **ne marche pas** (aucun identifiant de fichier fourni ; encore constaté le 20/12 à la clôture). Méthode qui marche :
 1. Faire un **patch** : `diff -U1 AVANT.js APRES.js`, puis remplacer les 2 lignes d'en-tête par `--- a/src/game.js` / `+++ b/src/game.js` (base = résultat du patch précédent). `-U1` réduit la taille (v13a : 30 Ko).
 2. Le déposer avec `write_file` dans `patches/` (afficher le patch avec `cat`, puis le recopier dans `content`).
 3. **Vérifier** : `download_repo_file` du patch, l'appliquer à la base avec `tools/apply_patch.py`, comparer (`cmp`) au fichier du bac à sable.
+   ⚠️ **Incident du 20/12** : `v12f2_souk_tons.diff` avait été déposé avec **une ligne de contexte mal recopiée** (lignes `covers` de la zone 2 à la place de la zone 1) → la chaîne cassait à v12f2 et v13a. Le patch avait été vérifié contre une base locale, pas contre la chaîne GitHub. Corrigé (commit fb625f4). **Règle : après chaque dépôt, rejouer TOUTE la chaîne depuis les fichiers téléchargés de GitHub et vérifier le md5 final.** Recopier le patch avec `cat` intégral, jamais en le retapant.
 4. Le HTML (2,4 Mo) ne se dépose pas : il se reconstruit avec `tools/bundle.py`.
 5. Contrôle de syntaxe : `cp src/game.js /tmp/g.mjs && node --check /tmp/g.mjs` (un `node --check` sur `.js` ne voit pas toutes les erreurs).
 
@@ -35,6 +45,7 @@ python3 tools/apply_patch.py patches/v12f_souk_surfaces.diff   src/game.js
 python3 tools/apply_patch.py patches/v12f2_souk_tons.diff      src/game.js
 python3 tools/apply_patch.py patches/v13a_monde_continu.diff   src/game.js
 python3 tools/apply_patch.py patches/v12a_index.diff           src/index.html
+md5sum src/game.js                                              # attendu : 1d6f1006fb763dd96755503cc7c092f8 (v13a)
 python3 tools/bundle.py                                         # reconstruit jeu/medina_fps.html
 ```
 Quand un `src/game.js` complet pourra être déposé (Claude Code desktop, ou William à la main), le remplacer par la version patchée et vider `patches/` (le noter au journal).
@@ -97,6 +108,7 @@ ZQSD/WASD, souris, clic gauche tir, clic droit viser, molette = arme, **clic mol
 - **v12d → v12f2** (branche `v12`) : souk retravaillé. **Critique souk : 28 → 32/100**, plafonne à 32. **William : 20 i/s dans le souk en v12f2** (contre 24-26 en v10).
 - **v13a** (branche `v13`, `v13a_monde_continu`, **dernier patch**) : **monde continu** — 10 zones reliées par des ruelles et une passerelle, plus d'écran noir, lumière en transition douce, zones éloignées masquées. Vérifié sans GPU : les 7 passages à pied, sans blocage ni erreur ; vue de 4 passages (arche, ruelle, porte nord du riad, tour des remparts). Non vérifié : i/s, sensations, combats en chemin, écran de fin, aspect des autres endroits des zones.
 - **Boucle visuelle autonome : OPÉRATIONNELLE** (méthode ci-dessous).
+- **Clôture de la discussion du 20/12** : chaîne complète des patches rejouée depuis GitHub → v13a identique au fichier de travail (md5 ci-dessus). Rien n'est resté seulement dans le bac à sable. En attente : test de la v13a par William (i/s, passages, blocages).
 
 ## Backlog priorisé
 1. **William** : tester la v13a (partie complète du souk aux toits) — passages, i/s (le souk était à 20 i/s), endroits où l'on reste bloqué.
@@ -114,7 +126,8 @@ ZQSD/WASD, souris, clic gauche tir, clic droit viser, molette = arme, **clic mol
 ### A. Installer le jeu dans le bac à sable (une fois par session)
 1. Récupérer depuis la branche `v13` avec `download_repo_file` : `src/game.js`, `src/index.html`, tous les `patches/*.diff`, `tools/apply_patch.py`, `tools/bundle.py`, `tools/shot_sandbox.js`, `vendor/three/three.module.js`, `vendor/three/three.core.js`. Ils arrivent dans `/files/input/<dossier>/` : les retrouver avec `find /files/input -type f`.
    (Alternative pour three.js : les fichiers téléversés par William dans `/files/input/*/three.module.js` et `three.core.js`.)
-2. Recréer l'arborescence dans `/tmp/w` (`src/`, `patches/`, `tools/`, `vendor/three/`, `jeu/`), appliquer les patches dans l'ordre (section « Pour reprendre »), puis `cd /tmp/w && python3 tools/bundle.py` → `/tmp/w/jeu/medina_fps.html`.
+   ⚠️ Si un même nom a été téléchargé plusieurs fois, prendre le plus récent : `find /files/input -name X -printf '%T@ %p\n' | sort -n | tail -1`.
+2. Recréer l'arborescence dans `/tmp/w` (`src/`, `patches/`, `tools/`, `vendor/three/`, `jeu/`), appliquer les patches dans l'ordre (section « Pour reprendre »), vérifier le md5, puis `cd /tmp/w && python3 tools/bundle.py` → `/tmp/w/jeu/medina_fps.html`.
 3. `cp /tmp/w/tools/shot_sandbox.js /tmp/` (le script lit `file:///tmp/w/jeu/medina_fps.html` et utilise Playwright + SwiftShader, présents dans le bac à sable le 20/12).
 
 ### B. Capturer une zone du jeu
@@ -150,7 +163,7 @@ Les `capture_id` ne valent que **dans la réponse en cours** : référence + cap
 ### E. Corriger et sécuriser
 ⚠️ **Piège (v12f)** : `shot_sandbox.js` lit `jeu/medina_fps.html` → **relancer `python3 tools/bundle.py` après CHAQUE modification de `src/game.js`**, sinon on capture l'ancienne version.
 💡 Contrôle gratuit avant de dépenser une capture : `convert z1.webp -format "%[fx:mean.r] %[fx:mean.g] %[fx:mean.b]" info:` et `convert z1.webp -colorspace HSL -format "%[fx:mean.g]" info:` (saturation) ; référence souk ≈ 0,36 / 0,31 / 0,25, saturation ≈ 0,28 ; v12f2 ≈ 0,33 / 0,29 / 0,22, saturation ≈ 0,26.
-Modifier `/tmp/w/src/game.js` → `node --check` sur copie `.mjs` → bundle → recapturer (B) → renoter (D) → patch (base = patch précédent) → `write_file` dans `patches/` → vérifier par `apply_patch.py` + `cmp` → mettre à jour « État », l'ordre des patches et le backlog ici → entrée `JOURNAL.md` (note obtenue, défauts restants).
+Modifier `/tmp/w/src/game.js` → `node --check` sur copie `.mjs` → bundle → recapturer (B) → renoter (D) → patch (base = patch précédent) → `write_file` dans `patches/` → vérifier en **rejouant toute la chaîne** depuis GitHub + `cmp`/md5 → mettre à jour « État », l'ordre des patches, le md5 attendu et le backlog ici → entrée `JOURNAL.md` (note obtenue, défauts restants).
 
 ### Budget par réponse
 **5 captures, 3 critiques** → 1 référence + 2 itérations (capture + note). Garder la dernière capture/critique pour ne pas finir au milieu d'un tour. **Toujours William** : sensations de jeu et i/s réels.
