@@ -71,7 +71,18 @@ Dates = horloge du bac à sable (13/12/2026), non vérifiée par rapport à la d
 - **Vérifié** : syntaxe OK ; `?shot&zone=5` rendu sans erreur dans le bac à sable (47 s, sans GPU) ; patch relu depuis GitHub, appliqué à la v11c → identique au fichier du bac à sable (`cmp`).
 - **Non vérifié** : aspect réel (je ne peux pas voir l'image produite ; essai du navigateur de vérification via jsDelivr : échec « La page n'a pas pu être examinée »), i/s chez William, note du critique.
 
+## 20/12/2026 — v12a : 10 zones ouvertes « style Call of Duty » + clic molette = recharger (branche `v12`)
+- **Demande de William** : zones ouvertes sans obligation de tuer tous les ennemis ; au moins 10 zones ; recharger au clic molette.
+- **Patches** (à appliquer après v11d) : `patches/v12a_10zones.diff` (`src/game.js`) et `patches/v12a_index.diff` (`src/index.html`, aide des commandes). **Vérifié** : téléchargés depuis GitHub, appliqués à v11d / index v10 → identiques au bac à sable (`cmp`).
+- **Zones ouvertes** : souk → ruelle dès z < 6 ; ruelle → place dès z < -33 (ennemis restants conservés) ; porte de la kasbah **ouverte dès l'arrivée**, 3 vagues en pression, passage dès z < -85,5 ; riad et nouvelles zones : on passe en atteignant la **sortie nord** (halo doré, repère d'objectif) ; une vague de renforts arrive après 35 s ou s'il reste ≤ 2 ennemis. Toits (finale) : 2 vagues, fin quand la 2e est éliminée ou après 45 s (le toit ennemi est inaccessible).
+- **5 nouvelles zones** (îlots séparés, affichés seulement quand actifs, lumière fixe) : 4 Tanneries (15:00, cuves de teinture, peaux qui sèchent), 5 Fondouk (15:45, caravansérail, puits, charrettes, foin), 6 Médersa (16:30, bassin, sol en marbre, portail, minaret), 8 Jardins de l'Agdal (17:55, grand bassin, pavillon, oliveraie, palmiers, Atlas au loin), 9 Remparts (18:15, chemin de ronde crénelé, tours, canons, océan, coucher de soleil).
+- **Ordre de jeu** (10 zones) : Souk, Ruelle, Porte de la kasbah, Tanneries, Fondouk, Médersa, Riad, Jardins, Remparts, Toits. `?start=N` suit maintenant cet ordre (N = 1..10). `?shot&zone=N` reste par indice de `ZONES` (6..10 = nouvelles zones).
+- **Clic molette = recharger** (`mousedown` bouton 1 + `auxclick` bloqué). La molette (rotation) change toujours d'arme.
+- **Vérifié (navigateur sans GPU, par appel direct de la logique)** : enchaînement des 10 zones jusqu'à la finale sans tuer d'ennemis, aucune erreur de page ; 5 vues `?shot&zone=6..10` rendues sans erreur (contrôle grossier des couleurs : ciel, murs, sol présents, pas de vue noire).
+- **Non vérifié** : aspect réel des nouvelles zones, i/s, combats, collisions en marchant, clic molette réel, écran de fin affiché.
+- Erreur évitée : `node --check src/game.js` ne détecte pas toutes les erreurs (fichier traité hors module) → vérifier avec une copie `.mjs`.
+
 ## Prochaine étape
-1. William : capture du riad v11d (sans le menu si possible) + i/s.
-2. Améliorer souk et ruelle : murs moins « en blocs », sol moins bruité, toiles tendues au-dessus du souk, poussière dans l'air.
-3. Fusionner `v11` dans `main` (passage kasbah → riad confirmé) — à proposer à William.
+1. William : jouer la v12a (partie complète ou `?start=4` … `?start=9`), envoyer une capture par nouvelle zone (sans menu) + i/s.
+2. Corriger les nouvelles zones d'après les captures, puis souk et ruelle (murs moins « en blocs », sol, toiles, poussière).
+3. Fusionner `v11` puis `v12` dans `main` après validation.
