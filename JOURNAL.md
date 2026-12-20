@@ -41,7 +41,22 @@ Dates = horloge du bac à sable (13/12/2026), non vérifiée par rapport à la d
 - **Non testable ici** : en rendu logiciel (SwiftShader, sans GPU), le jeu démarre (`__ready`) mais tourne à ~0,1 i/s puis l'onglet plante après « Play ». L'anomalie v6 (déplacement/tir/rechargement) reste **non vérifiée** pour la v10.
 - PR #1 ouverte (« cause de l'anomalie v6 + test_play qui mesure les i/s réels ») : contenu non relu.
 
+## 20/12/2026 — Test utilisateur de la v10
+- **Testé par William dans Chrome** : 24-26 i/s, déplacement, tir, R et molette fonctionnent. L'anomalie v6 n'existe pas en v10 (c'était un artefact du test sans GPU).
+- PR `reprise-v10` → `main` ouverte.
+
+## 20/12/2026 — v11c : zone 5 « Le Riad » + porte de la kasbah (branche `v11`)
+- **Où est le code** : `patches/v11c_riad_porte.diff` = différence entre `src/game.js` (v10) et la v11c. L'outil d'envoi de fichiers du bac à sable vers GitHub (`write_sandbox_file`) ne fournit pas d'identifiant de fichier dans cette application → `src/game.js` (198 Ko) et `jeu/medina_fps.html` (2,3 Mo) n'ont **pas** pu être déposés directement.
+- **Vérifié** : le patch téléchargé depuis GitHub, appliqué à `src/game.js` v10 avec `tools/apply_patch.py`, redonne **à l'identique** la v11c du bac à sable (`cmp` sans différence). Syntaxe OK (`node --check`).
+- **Nouvelle zone « Le Riad »** (centre x = -300, z = 0) : patio à arcades sur 2 niveaux, fontaine octogonale en zellige, 4 orangers, sol en briquettes, tuiles vertes, portes cloutées, lanternes, jarres, banquettes, maisons voisines + minaret. Lumière 17:30 fixe. Combat : 6 ennemis + 1 vague de 6 renforts par 3 portes → « RIAD SECURED » → toits.
+- **Porte de la kasbah** : après la vague 3, « GATE SECURED — ENTER THE KASBAH », la porte s'ouvre (halo doré dans l'arche), passage au centre de l'arche (|x| < 1,3), fondu « 17:30 — THE RIAD » au-delà de z = -85,5.
+- **Guidage** : objectif « WAVE n / 3 — ENEMIES LEFT: n » ; repère sur les derniers ennemis après 8 s ; ennemis coincés retirés après 60 s ; message « THE GATE OPENS AFTER WAVE 3 / 3 » si on approche trop tôt.
+- **Raccourcis** : `?start=N` (N = 1..5) démarre dans la zone N ; `?shot&zone=5` = vue du riad. Crochet de test `window.__medina`.
+- **Vérifié (navigateur sans GPU)** : passage porte → riad à pied (touche W) après fin simulée des vagues ; `?start=5` OK ; texte de l'objectif OK.
+- **Testé par William** : accès au riad avec `?start=5` OK, **34 i/s** dans le riad. Le passage depuis la kasbah en partie normale (avant l'ajout du guidage) n'avait pas été trouvé ; **à retester** avec la v11c.
+- **Non vérifié** : aspect visuel du riad (aucune capture vue, ni par moi ni par le critique), combat du riad, passage riad → toits, arrivée en biais vers l'arche.
+
 ## Prochaine étape
-1. Test à la main de la v10 dans Chrome sur PC (déplacement, tir, R, molette, i/s affichés).
-2. Décider du sort de la PR #1.
-3. Reprendre le backlog de `CLAUDE.md` (géométrie moins « en blocs », AO, coucher de soleil zone 4).
+1. William : capture d'écran du riad + test du passage kasbah → riad en partie normale (messages WAVE 3 / 3 puis GATE SECURED vus ?).
+2. Améliorer souk et ruelle : murs moins « en blocs », sol moins bruité, toiles tendues au-dessus du souk, poussière dans l'air.
+3. Fusionner `v11` dans `main` une fois le passage kasbah → riad confirmé.
