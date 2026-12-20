@@ -103,19 +103,23 @@ Dates = horloge du bac à sable (13/12/2026), non vérifiée par rapport à la d
 
 ## 20/12/2026 — Visionneuse v4 (iframe d'un autre site) + délai de l'outil mesuré
 - **Idée** : faire tourner le jeu dans un `<iframe>` servi par un **autre site** (`raw.githack.com`) ; avec l'isolation des sites de Chrome, l'iframe tourne dans un autre processus, donc la page parente reste réactive pendant le chargement du jeu.
-- **Ajouté** : `tools/viewer_frame.html` (le cadre : paramètres `?cdn=…&z=…&gp=…&hp=…&n=…`, téléchargements asynchrones, patches appliqués en JS, statut envoyé au parent par `postMessage`) et `tools/viewer_parent.html` (grille de cadres, écrit `SHOT_FIN` quand tous ont fini). Commits 1c1311c et 4cb0418.
-- **Vérifié dans le bac à sable** (Playwright, serveur local, parent `localhost` / cadres `127.0.0.1`, **isolation des sites forcée** `--site-per-process` car Playwright la désactive par défaut) : la page parente reste réactive (retard ≤ 44 ms) pendant que 4 zones se construisent ; les 4 zones (7, 4, 5, 6) atteignent `SHOT_OK` (zone 4 en 6,8 s ; les autres 108-259 s car 4 rendus logiciels se partagent le CPU). Sans `--site-per-process`, la page parente est bloquée 8 s par un calcul de 8 s dans l'iframe (même processus).
-- **Navigateur de vérification (4 captures)** :
-  1. Grille de 4 zones (cadres sur raw.githack.com, branche `v12`) + `wait_for_text "SHOT_FIN"` : « Runtime.evaluate a expiré ».
-  2. Page sans jeu, minuteur qui écrit `SHOT_FIN` à **25 s** : « La page n'a pas pu être examinée ».
-  3. Même page, `SHOT_FIN` à **10 s** : **capture réussie**. → l'attente maximale de `wait_for_text` est **entre 10 et 25 s**.
-  4. Une seule zone (4) en iframe, `SHOT_FIN` forcé à 14 s : « Runtime.evaluate a expiré » → la page parente a été bloquée.
-- **Hypothèse (non prouvée)** : le navigateur de vérification n'isole pas les iframes d'un autre site dans un processus séparé (comme Playwright par défaut), donc le jeu bloque aussi la page parente. Non vérifié : que l'iframe githack se soit bien chargée.
-- **Contraintes connues pour la suite** : capture faite au plus ≈ 10 s après l'ouverture (entre 10 et 25 s), page jamais bloquée plus de quelques secondes d'affilée (seuil exact inconnu).
+- **Ajouté** : `tools/viewer_frame.html` et `tools/viewer_parent.html`. Commits 1c1311c et 4cb0418.
+- **Vérifié dans le bac à sable** (Playwright, isolation des sites forcée) : la page parente reste réactive pendant que 4 zones se construisent.
+- **Navigateur de vérification (4 captures)** : grille de 4 zones → « Runtime.evaluate a expiré » ; minuteur `SHOT_FIN` à 25 s → échec ; à 10 s → **capture réussie** (attente maximale de `wait_for_text` entre 10 et 25 s) ; une seule zone en iframe → « Runtime.evaluate a expiré ».
+- **Hypothèse (non prouvée)** : pas d'isolation des iframes d'un autre site dans ce navigateur.
+
+## 20/12/2026 — ✅ Boucle visuelle autonome DÉBLOQUÉE (piste B) + v12d souk
+- **Méthode qui marche** (1er essai réussi) : rendu dans le bac à sable (Playwright + SwiftShader) avec `tools/shot_sandbox.js` → **WebP 480×270, qualité 0,5 ≈ 14-16 Ko** → base64 ≈ 19-20 000 caractères → page `<img src="data:image/webp;base64,…" style="width:960px;height:540px">` passée au champ `html` de `browser_inspect` (960×540) → capture visible + `capture_id` → `review_visual` avec la référence. Vue souk prête en ≈ 10 s dans le bac à sable (v12c).
+- **Référence** : capturée directement par URL (`<img src="https://raw.githubusercontent.com/zillique/medina/main/references/…">`), sans recopie. Nouvelles références de William (7 images `references/Gemini_Generated_Image_c87b2456bc424a51*.jpeg`, sur `main`). Vues : `.jpeg` = toits au coucher du soleil (sniper), `(1)` = **souk** (tapis suspendus, toiles, étals, poussière, HUD complet), `(2)` = cour de kasbah (zellige, arcades, palmiers). `(3)` à `(6)` non encore regardées.
+- **Souk v12c, critique : 28/100.** Défauts : murs en grands aplats, sol sombre et uniforme, couverture en lattes sombres, étals pauvres, peu de tapis, pas de poussière, rayons en quads, arme et mains simplifiées, pas de HUD (mode shot).
+- **v12d** (`patches/v12d_souk.diff`, après v12c) : couverture en **toiles** au lieu des nattes sombres (1 seule natte gardée) ; **nouveau sol en pavés** irréguliers clairs (canvas 1024, joints sombres, relief `bumpMap`) ; papiers au sol ; **~40 tapis/textiles suspendus** sur les façades (3,3-4,6 m, barre en bois) ; **toiles affaissées en travers de la rue** tous les ~3 m avec cordes ; **sacs d'épices, paniers, jarres** le long des murs (~30) ; **poussière** : 1 400 particules chaudes additives + voiles doux.
+- **Vérifié** : syntaxe OK ; patch appliqué à v12c → identique au fichier du bac à sable (`cmp`). Capture vue (`toolu_01L1UBDDNyrwCZBwcKfaHx7w`) : toiles, tapis, pavés et poussière visibles.
+- **Souk v12d, critique : 32/100** (+4). Restent : murs en aplats (pas d'enduit écaillé, briques, câbles, climatiseurs, volets) ; pavés trop réguliers, répétitifs ; **une toile rouge trop basse au 1er plan masque le haut de l'image** ; étals encore pauvres (pas d'étagères de poteries, de charrette) ; rayons de lumière = quads à bords nets ; arme/mains simplifiées (bras = cylindre) ; pas de HUD dans le mode shot.
+- **Non vérifié** : i/s chez William (1 400 particules + ~80 plans ajoutés), aspect sur vrai GPU.
 
 ## Prochaine étape
-1. Boucle visuelle, piste (a) : charger le jeu **par petits morceaux** dans la page elle-même (rendre la main au navigateur entre les instructions de premier niveau de `game.js`), ne construire que la zone demandée, viser `SHOT_FIN` en < 10 s. Mesurer d'abord dans le bac à sable la plus longue tâche bloquante.
-2. Sinon piste (b) : capture dans le bac à sable, JPEG ≈ 480 px en base64 dans la page envoyée au navigateur, puis critique.
-3. Ensuite : capturer et faire noter les 10 zones ; corriger les nouvelles zones, puis souk et ruelle.
-4. William (facultatif) : captures `?start=4` … `?start=9` + i/s.
+1. Souk : remonter / supprimer la toile du 1er plan ; murs (enduit écaillé, briques apparentes, salissures en pied, volets, câbles, climatiseurs) ; pavés plus petits et irréguliers (décals d'usure) ; étagères de poteries ; rayons plus doux (bords flous) ; HUD visible en mode shot.
+2. Puis mains/arme (gants avec doigts), puis zones 2 (ruelle) et 3 (kasbah, référence `(2)`), puis toits (référence `.jpeg`), puis les 5 nouvelles zones.
+3. Regarder les références `(3)` à `(6)` et les associer aux zones.
+4. William (facultatif) : i/s de la v12d dans le souk.
 5. Fusionner `v11` puis `v12` dans `main` après validation.
