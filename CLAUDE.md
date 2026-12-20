@@ -85,12 +85,12 @@ ZQSD/WASD, souris, clic gauche tir, clic droit viser, molette = arme, **clic mol
 - **v11c/v11d** (branche `v11`) : riad + porte. Riad 34 i/s chez William.
 - **v12a–c** (branche `v12`) : 10 zones ouvertes, clic molette, chargement 7× plus rapide.
 - **v12d** (branche `v12`) : souk — toiles, pavés clairs, tapis, toiles tendues, sacs/paniers/jarres, poussière. **Critique souk : 28 → 32/100.**
-- **v12e** (branche `v12`, dernier patch) : souk — toiles transversales remontées, rais de lumière à bords flous, soubassements, pilastres, climatiseurs, câbles, boîtiers, enseignes, étagères de poteries, charrette de fruits, taches au sol. Capture vue par Claude, **pas encore notée par le critique**. i/s non mesurés.
+- **v12e** (branche `v12`, dernier patch) : souk — toiles transversales remontées, rais de lumière à bords flous, soubassements, pilastres, climatiseurs, câbles, boîtiers, enseignes, étagères de poteries, charrette de fruits, taches au sol. **Critique souk v12e : 32/100** (= v12d, aucun gain), référence `(1)`. i/s non mesurés.
 - **Boucle visuelle autonome : OPÉRATIONNELLE** (méthode ci-dessous).
 
 ## Backlog priorisé
-1. **Noter la v12e souk** avec le critique (référence capturée d'abord, étape C ci-dessous).
-2. Souk : murs encore plats (enduit écaillé, briques apparentes, volets) ; pavés trop réguliers ; HUD visible en mode shot.
+1. Souk (32/100 en v12e) — défauts du critique : murs en aplats (enduit écaillé, fissures, salissures, normal map) ; toiles rigides (les affaisser, plis) ; tapis berbères détaillés + paniers/lanternes suspendus ; étals plus denses (sacs en cônes, paniers) ; poussière de tailles variées + ombres de contact ; débris au sol, pavés moins répétitifs ; HUD visible en mode shot.
+2. Leçon v12e : petits objets ajoutés = aucun gain de note. Viser les grandes surfaces (murs, toiles) et l'arme/main au premier plan.
 3. Arme et mains : le modèle détaillé existe (`hand()`, `gloveM`, ~ligne 1087) mais à 480 px on ne voit qu'un bras-cylindre → revoir la pose / le cadrage en vue fixe avant de remodeler.
 4. Ruelle (zone 2), kasbah (référence `(2)`), toits (référence sans numéro) ; regarder `(3)`–`(6)`.
 5. Les 5 nouvelles zones (4, 5, 6, 8, 9) : capturer, noter, corriger.
@@ -98,7 +98,7 @@ ZQSD/WASD, souris, clic gauche tir, clic droit viser, molette = arme, **clic mol
 7. Garder ≥ 30 i/s chez William.
 8. Fusionner `v11` puis `v12` dans `main` (à proposer à William).
 
-## Boucle visuelle autonome — PAS À PAS (validée le 20/12, souk v12c et v12d notés ainsi)
+## Boucle visuelle autonome — PAS À PAS (validée le 20/12, souk v12c, v12d et v12e notés ainsi)
 
 ### A. Installer le jeu dans le bac à sable (une fois par session)
 1. Récupérer depuis la branche `v12` avec `download_repo_file` : `src/game.js`, `src/index.html`, tous les `patches/*.diff`, `tools/apply_patch.py`, `tools/bundle.py`, `tools/shot_sandbox.js`, `vendor/three/three.module.js`, `vendor/three/three.core.js`. Ils arrivent dans `/files/input/<dossier>/` : les retrouver avec `find /files/input -type f`.
@@ -123,6 +123,7 @@ URL (branche **main**, espaces → `%20`) :
 - kasbah (cour) : `.../references/Gemini_Generated_Image_c87b2456bc424a51%20(2).jpeg`
 - toits : `.../references/Gemini_Generated_Image_c87b2456bc424a51.jpeg`
 - anciennes : `.../references/1_souk.jpeg`, `2_ruelle.jpeg`, `3_kasbah.jpeg`, `4_toits.jpeg`
+✅ Validé le 20/12 (notation v12e) : référence `(1)` via `<img src=URL raw>` dans `html` → OK. Capture jeu : `W=640 H=360 Q=0.45 node shot_sandbox.js 1` puis `convert z1.webp -resize 480x270 -quality 55 z1s.webp` → base64 ≈ 19 300 caractères, affichée en 960×540.
 ⚠️ Échecs connus (20/12, v12e) : URL passée dans le champ `url` → « Runtime.evaluate a expiré » ; image via jsDelivr → capture noire. ⚠️ Le nom exact de la référence utilisée pour les notes 28 et 32 n'a pas été noté au journal (probablement `(1)`, non vérifié) : utiliser désormais `(1)` pour le souk et le noter.
 
 ### D. Faire noter par le critique
