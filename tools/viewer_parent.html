@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#111;overflow:hidden}#g{display:grid;grid-template-columns:1fr 1fr;width:100vw;height:100vh;gap:2px}
+iframe{border:0;width:100%;height:100%}#s{position:fixed;left:0;top:0;z-index:9;font:12px monospace;color:#ff0;background:#000a}</style></head><body>
+<div id="g"></div><div id="s">SHOT_ATTENTE</div><script>
+// Visionneuse v4 (page parente) : grille de cadres tools/viewer_frame.html servis par un AUTRE site
+// (raw.githack.com) -> processus séparé, la page parente reste réactive. Attendre le texte « SHOT_FIN ».
+// Remplacer __FRAME__ (URL de viewer_frame.html), __ZONES__ (ex. 7,4,5,6), __Q__ (cdn=...&gp=...&hp=...), __TMAX__ (ms).
+const FRAME='__FRAME__',ZONES=[__ZONES__],Q='__Q__';const st={},T0=Date.now();
+const show=fin=>{document.getElementById('s').textContent=(fin?'SHOT_FIN ':'')+ZONES.map(z=>'z'+z+':'+(st[z]||'...')).join(' | ')};
+ZONES.forEach(z=>{const f=document.createElement('iframe');f.src=FRAME+'?z='+z+'&'+Q;f.name='z'+z;document.getElementById('g').appendChild(f)});
+addEventListener('message',e=>{const f=[...document.querySelectorAll('iframe')].find(f=>f.contentWindow===e.source);if(f&&e.data&&e.data.medina){st[f.name.slice(1)]=e.data.medina;check()}});
+function check(){const done=ZONES.every(z=>/SHOT_/.test(st[z]||''));if(done)setTimeout(()=>show(true),1500);else show(false)}
+setInterval(()=>{if(Date.now()-T0>__TMAX__)show(true);else check()},1000);
+</script></body></html>
