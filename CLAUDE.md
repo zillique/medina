@@ -11,6 +11,7 @@ Lis ce fichier en entier, puis `JOURNAL.md`, avant toute action.
 - Proposer chaque fichier au téléchargement **une seule fois**, à la fin du travail (pas de copies répétées).
 - Livrable final = **un seul fichier HTML** (`jeu/medina_fps.html`), sans ressource externe : modèles, textures et sons générés par code.
 - **Gameplay voulu (style Call of Duty)** : zones ouvertes, on avance en atteignant la sortie ; tuer tous les ennemis n'est jamais obligatoire. Au moins 10 zones.
+- **Boucle visuelle autonome voulue** : William souhaite que Claude juge et corrige le rendu seul, sans lui demander de captures (voir « Méthode de boucle visuelle »).
 
 ## Comment sauvegarder sur GitHub (important)
 Dans l'application Claude, l'envoi direct d'un fichier du bac à sable (`write_sandbox_file`) **ne marche pas** (aucun identifiant de fichier fourni). Méthode qui marche :
@@ -58,6 +59,7 @@ Cahier des charges : `consigne.txt`. Cibles visuelles : `references/1_souk.jpeg`
 | `vendor/three/` | three.js r187. Pas d'addons : post-traitement écrit à la main dans `game.js` |
 | `tools/bundle.py` | Assemble `vendor` + `src` → `jeu/medina_fps.html` (fichier unique) |
 | `tools/apply_patch.py` | Applique un patch de `patches/` sans git |
+| `tools/viewer_cdn.html` | Visionneuse pour le navigateur de vérification : charge v10 + patches depuis jsDelivr et lance `?shot&zone=N` (voir plus bas) |
 | `tools/shot.js` | Capture d'une zone en mode `?shot&zone=N` |
 | `tools/test_play.js` | Test fonctionnel automatisé (Playwright) |
 | `jeu/medina_fps.html` | Version jouable sur GitHub : **v10** (avec badge Lovable). Les versions suivantes n'existent que chez William et via les patches |
@@ -81,13 +83,14 @@ Armes : M4A1 TACTICAL (30/120, lunette ×4), M249 PARA (100/200), PKM TACTICAL (
 - **v10** (`main` / `reprise-v10`, PR ouverte) : testée par William dans Chrome, 24-26 i/s, tout fonctionne.
 - **v11c** : riad + porte de la kasbah. Testé par William : riad 34 i/s, passage kasbah → riad OK.
 - **v11d** (branche `v11`) : textures du riad. Rendu non vu.
-- **v12a** (branche `v12`, patches vérifiés) : **10 zones ouvertes** (5 nouvelles : tanneries, fondouk, médersa, jardins, remparts), progression par sortie sans tuer tous les ennemis, **clic molette = recharger**. Vérifié sans GPU : enchaînement logique des 10 zones, pas d'erreur de page, 5 vues des îlots rendues. **Non vérifié** : aspect, i/s, combats, collisions en marchant, clic molette réel.
+- **v12a** (branche `v12`, patches vérifiés) : **10 zones ouvertes**, progression par sortie, **clic molette = recharger**. Vérifié sans GPU : enchaînement logique des 10 zones, pas d'erreur de page. **Non vérifié** : aspect, i/s, combats, collisions en marchant, clic molette réel.
+- **Boucle visuelle autonome : en cours** (`tools/viewer_cdn.html`). Chargement + patches OK dans le navigateur de vérification (GPU Intel réel) ; capture du rendu 3D **pas encore obtenue** (« Runtime.evaluate a expiré »).
 - Notes du critique : 42 → 34 → 28 → **52/100 (v6)**. v7-v12a non notés.
-- Le bac à sable n'a pas de GPU : rendu très lent ; je ne vois pas les images produites. Les captures viennent de William.
 - Badge « Edit with Lovable » : seulement dans l'ancien HTML v10.
 
-## Backlog priorisé (graphismes, sans ressource externe)
-1. v12a : captures de William des 5 nouvelles zones + i/s → corriger (cadrage, échelle, lumière, collisions).
+## Backlog priorisé
+0. **Finir la boucle visuelle autonome** (voir ci-dessous), puis capturer et faire noter les 10 zones.
+1. v12a : corriger les 5 nouvelles zones d'après les captures (cadrage, échelle, lumière, collisions).
 2. Riad : juger la v11d ; zellige des autres zones (`T.zellige`) → `zelligeStarTex` si validé.
 3. Souk et ruelle : murs moins « en blocs », sol moins bruité, toiles tendues au-dessus du souk, poussière dans l'air.
 4. Occlusion ambiante + ombres de contact au pied des murs.
@@ -98,7 +101,13 @@ Armes : M4A1 TACTICAL (30/120, lunette ×4), M249 PARA (100/200), PKM TACTICAL (
 9. Fusionner `v11` puis `v12` dans `main` (à proposer à William).
 
 ## Méthode de boucle visuelle
-Le bac à sable ne peut pas produire de capture visible par moi. Donc :
-- à chaque version : William joue, envoie une capture (sans le menu si possible) + i/s ;
-- un critique **neuf** (sans code ni raisonnement) compare capture et référence, note sur 100, nomme le plus gros écart → corriger → recommencer. Noter chaque note dans `JOURNAL.md`.
-Les sensations (visée, recul, déplacements) ne se jugent qu'en jouant : demander à William.
+**Voie principale (en cours de mise au point) — navigateur de vérification avec GPU réel :**
+- `browser_inspect` (Browserbase) a WebGL2 sur GPU Intel UHD 630 (constaté). Limite : 5 captures par réponse.
+- Coller le contenu de `tools/viewer_cdn.html` dans le champ `html`, régler `REV` (commit court de la branche, pour éviter le cache jsDelivr), `__Q` (`?shot&zone=N`), la liste des patches ; un patch d'essai peut être passé en ligne dans `window.__EXTRA` (sans commit).
+- Attendre le texte `SHOT_` (`wait_for_text`) : `SHOT_OK` = rendu prêt, `SHOT_ERREUR …` = erreur affichée.
+- **Blocage actuel** : la construction de toute la scène (toutes zones + îlots) bloque la page trop longtemps → l'attente de l'outil expire. À faire : en mode `shot`, ne construire que la zone demandée, ou rendre la main au navigateur entre les zones (`await new Promise(r=>setTimeout(r))`).
+- Ensuite : capture → `review_visual` (critique neuf, max 3 par réponse) avec la référence → corriger → recommencer. Noter chaque note dans `JOURNAL.md`.
+
+**Voie de secours (non testée)** : capture dans le bac à sable (SwiftShader, ≈ 1 min par vue, `/tmp/shots/`), réduite en JPEG et intégrée en base64 dans une page HTML montrée au navigateur (≈ 27 000 caractères à 480 px).
+
+**Toujours William** : les sensations (visée, recul, déplacements) et les i/s réels ne se jugent qu'en jouant.
