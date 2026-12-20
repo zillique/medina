@@ -4,70 +4,83 @@ Lis ce fichier en entier, puis `JOURNAL.md`, avant toute action.
 
 ## Règles de travail (demandées par l'utilisateur, William)
 - Répondre **en français**, simplement et brièvement.
-- **Sauvegarder régulièrement** sur `zillique/medina` (commit + push après chaque étape réelle).
+- **Sécuriser CHAQUE avancée, sans attendre qu'on le demande** : après chaque étape réelle (correction, nouvelle zone, amélioration visuelle, test utilisateur), commit sur `zillique/medina` **ET** mise à jour de `CLAUDE.md` (section « État ») **ET** entrée datée dans `JOURNAL.md`. Jamais de travail laissé seulement dans le bac à sable.
 - Tenir **`JOURNAL.md` daté** : une entrée par étape (ce qui a été fait, ce qui est vérifié, ce qui ne l'est pas, note du critique).
-- **Ne jamais présenter comme vérifié** ce qui ne l'a pas été (rendu, 60 i/s, sensations de jeu). Dire « non testé ».
-- **Ne pas écraser une version validée** : faire les essais à part (`jeu/*_essai.html`, branche git), puis remplacer seulement si c'est meilleur.
-- Livrable final = **un seul fichier HTML** (`jeu/medina_fps.html`), sans ressource externe : modèles, textures et sons générés par code. Pas de téléchargement d'assets.
+- **Ne jamais présenter comme vérifié** ce qui ne l'a pas été (rendu, i/s, sensations de jeu). Dire « non testé ».
+- **Ne pas écraser une version validée** : travailler sur une branche (`v11`, `v12`…), fusionner dans `main` seulement après test.
+- Proposer chaque fichier au téléchargement **une seule fois**, à la fin du travail (pas de copies répétées).
+- Livrable final = **un seul fichier HTML** (`jeu/medina_fps.html`), sans ressource externe : modèles, textures et sons générés par code.
+
+## Comment sauvegarder sur GitHub (important)
+Dans l'application Claude, l'envoi direct d'un fichier du bac à sable (`write_sandbox_file`) **ne marche pas** (aucun identifiant de fichier fourni). Méthode qui marche :
+1. Faire un **patch** : `diff -u a/src/game.js b/src/game.js > patches/vNN_sujet.diff` (base = `src/game.js` de la branche).
+2. Le déposer avec `write_file` dans `patches/`.
+3. **Vérifier** : `download_repo_file` du patch, l'appliquer à la base avec `tools/apply_patch.py`, comparer (`cmp`) au fichier du bac à sable.
+4. Le HTML (2,3 Mo) ne se dépose pas : il se reconstruit avec `tools/bundle.py`.
+
+**Pour reprendre** : récupérer `src/game.js` de la branche, appliquer **dans l'ordre** tous les patches de `patches/` :
+```bash
+python3 tools/apply_patch.py patches/v11c_riad_porte.diff   # ou : git apply patches/v11c_riad_porte.diff
+python3 tools/bundle.py                                      # reconstruit jeu/medina_fps.html
+```
+Quand un `src/game.js` complet pourra être déposé (Claude Code desktop, ou William à la main), le remplacer par la version patchée et vider `patches/` (le noter au journal).
 
 ## Le projet
 FPS solo navigateur (three.js r187), mission « médina marocaine en guerre », joueur SGT. BENNETT, escouade IA.
-Cahier des charges complet : `consigne.txt`. Cibles visuelles : `references/1_souk.jpeg` … `4_toits.jpeg`.
-Zones dans l'ordre : 1 Souk (CLEAR THE MARKET SOUK) → 2 Ruelle (SECURE THE COURTYARD) → 3 Kasbah (DEFEND THE KASBAH GATE, vagues, CHECKPOINT SECURED) → 4 Toits (SECURE THE OVERLOOK, coucher de soleil) → écran de fin.
+Cahier des charges : `consigne.txt`. Cibles visuelles : `references/1_souk.jpeg` … `4_toits.jpeg`.
+Zones dans l'ordre :
+1 Souk (CLEAR THE MARKET SOUK) → 2 Ruelle (SECURE THE COURTYARD) → 3 Kasbah (DEFEND THE KASBAH GATE, 3 vagues, puis la porte s'ouvre) → **5 Riad** (CLEAR THE RIAD, 17:30, x = -300) → 4 Toits (SECURE THE OVERLOOK, coucher de soleil) → écran de fin.
+(Le riad a l'indice 5 dans `ZONES` mais se joue en 4ᵉ position.)
 
 ## Arborescence
 | Chemin | Rôle |
 |---|---|
-| `src/game.js` | **Tout le jeu** (~1600 lignes) : textures procédurales (canvas), décors des 4 zones, soldats, armes vue FPS + mains, IA, HUD, post-traitement, sons WebAudio |
-| `src/index.html` | Page : HUD (DOM/CSS), menus, overlay lunette. Importmap → `../vendor/three/three.module.js` |
-| `vendor/three/` | three.js r187 (`three.module.js` + `three.core.js`), fournis par l'utilisateur. Pas d'addons (pas d'EffectComposer/UnrealBloomPass/SSAOPass) : le post-traitement est écrit à la main dans `game.js` |
-| `tools/bundle.py` | Assemble `vendor` + `src` → `jeu/medina_fps.html` (fichier unique). Vérifié : reproduit à l'octet près la v6 |
-| `tools/shot.js` | Capture d'une zone en mode `?shot&zone=N` (caméra placée par code) |
+| `src/game.js` | **Tout le jeu** : textures procédurales (canvas), décors, soldats, armes + mains, IA, HUD, post-traitement, sons WebAudio. Sur `v11` : version v10, à compléter par `patches/` |
+| `patches/` | Patches à appliquer à `src/game.js`, dans l'ordre (`v11c_riad_porte.diff`) |
+| `src/index.html` | Page : HUD, menus, overlay lunette. Importmap → `../vendor/three/three.module.js` |
+| `vendor/three/` | three.js r187. Pas d'addons : post-traitement écrit à la main dans `game.js` |
+| `tools/bundle.py` | Assemble `vendor` + `src` → `jeu/medina_fps.html` (fichier unique) |
+| `tools/apply_patch.py` | Applique un patch de `patches/` sans git |
+| `tools/shot.js` | Capture d'une zone en mode `?shot&zone=N` |
 | `tools/test_play.js` | Test fonctionnel automatisé (Playwright) |
-| `tools/patches/` | Scripts de patch historiques (pour mémoire, ne pas relancer) |
-| `src/archive/` | Anciennes versions de `game.js`, essai `viewmodel.js` (déjà intégré à `game.js`) |
-| `jeu/medina_fps.html` | **Version de référence actuelle (v6)** |
-| `jeu/medina_fps_arme_essai.html` | Essai d'arme non retenu (28/100) |
+| `jeu/medina_fps.html` | Version jouable de référence sur GitHub : **v10** (la v11c n'existe que chez William et via les patches) |
 | `captures/` | Captures évaluées par le critique |
-
-> Si `src/game.js`, `jeu/`, `vendor/` ou `captures/` manquent dans le dépôt : ils sont dans l'archive `medina_repo.zip` livrée à l'utilisateur le 13/12/2026, à décompresser à la racine puis à committer.
 
 ## Commandes
 ```bash
 python3 tools/bundle.py          # reconstruit jeu/medina_fps.html
-python3 -m http.server 8000      # dev : http://localhost:8000/src/index.html (modules ES non bundlés)
-npm i && npx playwright install chromium
-node tools/shot.js captures/z4.png "" 4          # capture zone 4
-node tools/shot.js captures/lunette.png "__aim(true)" 2
-node tools/test_play.js                          # SWGL=1 si pas de GPU
+python3 -m http.server 8000      # dev : http://localhost:8000/src/index.html
+node tools/shot.js captures/z4.png "" 4
+node tools/test_play.js          # SWGL=1 si pas de GPU
 ```
-Crochets de test exposés par `game.js` : `window.__ready`, `__switch(i)`, `__equip(i)`, `__aim(bool)` ; paramètres URL `?shot` et `zone=1..4`.
+Paramètres URL : `?start=N` (N = 1..5, démarre dans la zone N), `?shot&zone=N` (vue fixe de capture).
+Crochets de test : `window.__ready`, `__switch(i)`, `__equip(i)`, `__aim(bool)`, `window.__medina` (player, enemies, startZone, zoneIdx, gateOpen, wave, waveT).
 
 ## Commandes du jeu
-ZQSD et WASD (lecture de `e.code`, donc indépendant AZERTY/QWERTY), souris (pointer lock), clic gauche tir, clic droit viser, **molette / 1-2-3 = changer d'arme**, Maj sprint, Espace saut, Ctrl/C accroupi, R recharger, G grenade, 4 fumigène, E interagir, Échap pause/options.
-Armes : M4A1 TACTICAL (30/120, lunette ×4), M249 PARA (100/200, holo + loupe), PKM TACTICAL (150/150, bois, lunette ×3,6).
+ZQSD et WASD, souris (pointer lock), clic gauche tir, clic droit viser, molette / 1-2-3 = arme, Maj sprint, Espace saut, Ctrl/C accroupi, R recharger, G grenade, 4 fumigène, E interagir, Échap pause.
+Armes : M4A1 TACTICAL (30/120, lunette ×4), M249 PARA (100/200), PKM TACTICAL (150/150, lunette ×3,6).
 
-## État au 13/12/2026 (horloge du bac à sable, non vérifiée)
-- Notes du critique visuel indépendant : 42 (Ruelle v1) → 34 (Toits) → 28 (essai arme) → **52/100 (v6)**.
-- Validé par le critique : HUD, vue réelle dans la lunette, arme avec lunette et mains.
-- Défauts principaux : bâtiments et soldats « en blocs », textures plates, coucher de soleil peu marqué, pas d'occlusion ambiante.
-
-### ⚠️ À vérifier en premier (régression possible)
-Test automatisé de la v6 dans un Chromium **sans GPU et sans pointer lock** (bac à sable) :
-démarrage OK, aucune erreur de page, mais **avancer 8 s ≈ 1 m, tir 4 s = 3 coups seulement, R sans effet** (chargeur reste à 27).
-Une version antérieure donnait 7 m, 16 coups et un rechargement correct dans le même test.
-Cause **non identifiée** : soit une régression v6 (pistes : `swapTo`, `player.reloading`, boucle ralentie par le post-traitement / la lunette), soit un artefact du navigateur sans pointer lock. **Tester d'abord à la main dans Chrome sur PC**, puis corriger si besoin.
-Non testés aussi : molette réelle, enchaînement Kasbah → Toits en jouant, 60 i/s sur vrai GPU.
+## État au 20/12/2026 (horloge du bac à sable)
+- **v10** (`main` / `reprise-v10`) : testée par William dans Chrome, 24-26 i/s, déplacement, tir, R, molette OK. L'anomalie v6 était un artefact du test sans GPU.
+- **v11c** (branche `v11`, via `patches/v11c_riad_porte.diff`, patch vérifié) : zone Riad + porte de la kasbah qui s'ouvre après la vague 3 + guidage des vagues + `?start=N`.
+  - Testé par William : `?start=5` OK, **34 i/s** dans le riad.
+  - **À retester** : passage kasbah → riad en partie normale. **Jamais vu** : l'aspect du riad (pas de capture).
+- Notes du critique : 42 → 34 → 28 → **52/100 (v6)**. v7-v10 et riad non notés.
+- Le bac à sable n'a pas de GPU : jeu à ~0,1 i/s, inutilisable pour juger le rendu. Les captures viennent de William.
 
 ## Backlog priorisé (graphismes, sans ressource externe)
-1. Corriger l'anomalie ci-dessus si elle est confirmée.
-2. Géométrie moins « en blocs » : murs irréguliers (déplacement de sommets, bords érodés), soldats articulés plus fins (casque, gilet, poches, genouillères), poses de couverture.
-3. Occlusion ambiante (SSAO maison ou AO précalculée dans les couleurs de sommets) + ombres de contact au pied des murs.
-4. Textures : normal/roughness maps générées depuis les canvas (`heightToNormal` existe déjà), décals d'usure, zellige plus fin.
-5. Coucher de soleil zone 4 : soleil dans le cadrage de référence, ombres longues, silhouettes en contre-jour, brume plus dense.
-6. Décors lointains peints (images générées) en fond de ciel, intégrés en base64 dans le bundle.
-7. Particules (poussière, fumée noire, étincelles), feux visibles, drone plus lisible.
-8. Mesurer les i/s réels (compteur `#fps`) et garder 60 i/s.
+1. Riad : corriger d'après la capture de William ; confirmer le passage kasbah → riad.
+2. Souk et ruelle : murs moins « en blocs » (déplacement de sommets, bords érodés), sol moins bruité, toiles tendues au-dessus du souk, poussière dans l'air.
+3. Occlusion ambiante + ombres de contact au pied des murs.
+4. Textures : normal/roughness maps depuis les canvas (`heightToNormal`), décals d'usure, zellige plus fin.
+5. Coucher de soleil zone 4 : soleil dans le cadrage de référence, ombres longues, contre-jour, brume.
+6. Soldats plus fins (casque, gilet, poches), poses de couverture.
+7. Particules (poussière, fumée, étincelles), feux, drone plus lisible.
+8. Garder ≥ 30 i/s sur le PC de William.
 
-## Méthode de boucle visuelle (« gauntlet loop »)
-Pour chaque élément : capture (`tools/shot.js`) au même cadrage que l'image de référence → un sous-agent critique **neuf**, qui ne voit ni le code ni le raisonnement, compare capture et référence (A/B à l'aveugle), note sur 100 et nomme le plus gros écart → corriger → recommencer. Consigner chaque note dans `JOURNAL.md`. Les sensations (visée, recul, déplacements) ne se jugent qu'en jouant : demander à l'utilisateur.
+## Méthode de boucle visuelle
+Le bac à sable ne peut pas produire de capture fiable. Donc :
+- contrôle rapide possible avec le navigateur de vérification (vues réduites, gros défauts seulement) ;
+- à chaque version : William joue, envoie une capture (`cmp_vN.jpg` ou capture d'écran) ;
+- un critique **neuf** (sans code ni raisonnement) compare capture et référence, note sur 100, nomme le plus gros écart → corriger → recommencer. Noter chaque note dans `JOURNAL.md`.
+Les sensations (visée, recul, déplacements) ne se jugent qu'en jouant : demander à William.
