@@ -118,14 +118,46 @@ Lecture : Souk très proche de la référence en couleurs ; Ruelle rapprochée, 
 **Pas encore vu ni jugé sur image** : `cmp_v10.jpg` (v9 | v10 | référence), en attente du renvoi par William.
 Non déposés sur GitHub (pas de `file_id` visible) : `game.js` v10, `medina_fps.html` v10.
 
+## v11 — monde agrandi : quartier des terrasses et toits praticables (bac à sable)
+Demande de William : développer les espaces, les toits accessibles, les aires de jeu, un monde plus vaste avec le même soin du détail.
+
+**Nouveau quartier** à l'ouest de la place de la Kasbah (x −64 → −22, z −34 → −80, environ 40 × 46 m) :
+- Accès depuis la place par un **passage couvert** (z −52 → −56) sous un **sabat** (pont habité) qui relie les deux bâtiments de la place.
+- **Placette** avec fontaine octogonale en zellige, allée pavée, charrette, caisses, tonneaux, jarres, paniers, sacs de sable (couverts de combat), 3 palmiers, 180 gravats.
+- **Galerie à arcades** (6 piliers, arcs, sol en zellige) devant la maison H6.
+- **Enceinte** : hauts murs crénelés (9 à 10 m, non accessibles) + un second minaret.
+- Détails : 11 portes à arc, environ 30 fenêtres (grilles, volets, trous), 2 moucharabiehs, tapis suspendus, linge, citernes, paraboles, antennes, câbles électriques.
+
+**Toits praticables** (5 maisons à toits-terrasses avec parapets, ouverts aux arrivées d'escalier) :
+- Sol → H1 (3,6 m) → pièce sur le toit H1b (6,2 m) → toit nord de la place (8 m) → sabat → toit sud de la place (8 m) → H3 (4,8 m) → sol.
+- Sol → H4 (3,6 m) → **passerelle en planches** avec cordes → H1.
+- **Échelle** en bois → H6 (6,6 m), point de vue.
+- 6 escaliers maçonnés avec main courante.
+
+**Physique modifiée** (`src/game.js`) :
+- Le joueur tient maintenant sur toits, marches et passerelles sans trembler (détection du support : `p.y + 0.1` → `p.y - 0.02`).
+- `onGround` remis à faux à chaque image → plus de saut dans le vide en quittant un toit.
+- Caméra lissée à la montée des marches (`camYs`).
+- Limite ouest de la place repoussée à x = −63,5 (`D11.x0`) ; les murs du quartier ferment le monde.
+- Bâtiments de la place : hauteurs 8,5 / 7,5 → 8 / 8 (pour le sabat) ; bâtiment au bout de la Ruelle 8 → 9 m (empêche de sortir du monde par les toits).
+
+**Outils** :
+- Mode capture : zones 5 (passage, au sol), 6 (toit H1), 7 (toit de la place à 8 m) — `?shot&zone=5|6|7`.
+- `window.__p = { player, collide, bounds }` exposé pour les tests.
+- `tools/test_roofs.js` (déposé, commit ce2309c) : simule gravité + collisions sur 11 parcours.
+
+**Vérifié** : syntaxe OK, bundle OK, zones 5-7 chargées sans erreur de page et capturées. **11 parcours sur 11 OK** au test des toits (montée, descente, passerelle, échelle, sabat, limite ouest).
+**Non vérifié** : rendu jugé sur image (captures pas encore vues) ; jeu réel au clavier (la simulation reprend la physique du jeu mais pas le clavier) ; images/s sur PC avec GPU (≈ 300 objets en plus) ; les ennemis restent au sol (pas de combat sur les toits pour l'instant).
+Non déposés sur GitHub (pas de `file_id` visible) : `game.js` v11, `medina_fps.html` v11, `cmp_v11.jpg`.
+
 ## Méthode retenue pour boucler les graphismes
 Aller-retour des captures par William (détail dans `CLAUDE.md`, section « Objectif en cours ») :
 Claude produit `cmp_vN.jpg` → téléchargement dans le chat → William le renvoie → Claude juge sur l'image, dépose dans `captures/`, corrige → passe suivante.
 Les fichiers du jeu (`game.js`, `medina_fps.html`) sont déposés à la main par William sur la branche `reprise`.
 
 ## Prochaine étape
-1. William renvoie `cmp_v10.jpg` → jugement sur image + dépôt dans `captures/`.
-2. William dépose `game_v10.js` → `src/game.js` et `medina_fps_v10.html` → `jeu/medina_fps.html`.
-3. v11 selon le jugement : Ruelle moins saturée, ombres au pied des objets, encombrement du Souk (étals, tas d'épices, tapis), horizon (palmiers, minaret, antennes, linge).
-4. Puis zones 3 et 4.
-5. Non testé : i/s réels sur PC avec GPU (à mesurer par William avec le compteur FPS corrigé).
+1. William renvoie `cmp_v11.jpg` (et `cmp_v10.jpg` s'il l'a) → jugement sur image + dépôt dans `captures/`.
+2. William dépose `game_v11.js` → `src/game.js` et `medina_fps_v11.html` → `jeu/medina_fps.html` (la v11 contient aussi v7 à v10).
+3. William teste au clavier sur PC : montée des escaliers, échelle, passerelle, sabat, FPS affichés.
+4. Gameplay du quartier : ennemis sur les toits et dans la placette (nécessite une hauteur par ennemi), objectif dédié.
+5. Même travail pour le Souk et la Ruelle (toits accessibles, cours latérales), puis zone 4.
