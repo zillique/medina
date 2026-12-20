@@ -69,8 +69,38 @@ fpsAcc += rawDt; fpsN++; window.__fps = fpsN / Math.max(fpsAcc, 1e-6);
 - M4 noire (corps, crosse, poignée) ; arme plus basse et plus loin, FOV un peu plus large.
 - **Pas fait** : gants (toujours couleur sable).
 - Vérifié : syntaxe OK, bundle OK, zones 1 et 2 chargées sans erreur et capturées.
-- `cmp_v8.jpg` (lignes Souk / Ruelle, colonnes v7 | v8 | référence) produit et proposé en téléchargement dans le chat. **Pas encore vu ni jugé** : en attente du renvoi par William.
-- **Non déposés sur GitHub** : `game.js` v8, `medina_fps.html` v8, `tools/shot_all.js` (envoi automatique impossible : pas de `file_id` visible ; retesté, même résultat).
+- **Non déposés sur GitHub** : `game.js` v8, `medina_fps.html` v8, `tools/shot_all.js`. Pas de `file_id` visible dans les résultats.
+  *Correction* : une version précédente de ce journal disait « retesté, même résultat ». C'était trop fort : l'absence de `file_id` a été constatée, mais l'envoi lui-même n'a pas été relancé cette fois-là.
+- `captures/cmp_v8.jpg` renvoyée par William, déposée (commit cc5d79e).
+- **Jugement sur image (v7 | v8 | référence)** :
+  - Mieux : arme noire, plus proche de la référence.
+  - Pire : les plaques de briques sont trop nombreuses, trop contrastées, à bord clair → effet « autocollants » répétés.
+  - Inchangé : image trop jaune-orangée et trop saturée ; chaux basse encore trop vive (surtout le bleu en zone 2) ; murs entièrement bleus vifs dans le souk ; sol clair uniforme ; gants et manches beige clair ; rues vides ; pas de poussière dans l'air.
+
+## v9 — couleurs, enduit, sol, gants (bac à sable)
+Modifié dans `src/game.js` (script `/tmp/patch_v9.py`, bac à sable) :
+- Enduit plus gris-beige (moins orange) pour les 3 variantes.
+- Plaques de briques : 16 → 7 par motif, plus petites, surtout en bas du mur, briques proches de la teinte de l'enduit, bord clair et ombre atténués.
+- Chaux basse : bleu et vert plus pâles et passés, opacité 0,82, hauteur 1,5 → 1,15 m.
+- Murs bleus du souk : bleu pâle délavé.
+- Sol des ruelles : pavés irréguliers gris-brun sur toute la largeur, terre et sable accumulés sur les bords. Terre des cours plus grise avec cailloux.
+- Gants coyote foncé, manches multicam plus sombres.
+- Étalonnage : saturation 1,02 → 0,86, teinte moins jaune ; exposition zones 1-3 ≈ 1,3 → 1,2 ; brume de poussière plus dense (0,006-0,0075 → 0,009-0,012), couleur plus neutre.
+
+Vérifié : bundle OK, zones 1 et 2 chargées sans erreur et capturées. Mesures sur les captures (zone de jeu, sans le HUD du bas) :
+
+| Image | Luminosité | Saturation | Chaleur (R−B) |
+|---|---|---|---|
+| Souk v8 | 0,34 | 0,45 | 0,153 |
+| Souk v9 | 0,34 | 0,33 | 0,109 |
+| Souk référence | 0,28 | 0,38 | 0,102 |
+| Ruelle v8 | 0,40 | 0,52 | 0,219 |
+| Ruelle v9 | 0,40 | 0,41 | 0,160 |
+| Ruelle référence | 0,41 | 0,31 | 0,122 |
+
+Lecture : couleurs nettement rapprochées des références. Souk encore trop clair ; Ruelle encore trop saturée et trop chaude.
+**Pas encore vu ni jugé sur image** : `cmp_v9.jpg` (v8 | v9 | référence) en attente du renvoi par William.
+Non déposés sur GitHub : `game.js` v9, `medina_fps.html` v9.
 
 ## Méthode retenue pour boucler les graphismes
 Aller-retour des captures par William (détail dans `CLAUDE.md`, section « Objectif en cours ») :
@@ -78,8 +108,8 @@ Claude produit `cmp_vN.jpg` → téléchargement dans le chat → William le ren
 Les fichiers du jeu (`game.js`, `medina_fps.html`) sont déposés à la main par William sur la branche `reprise`.
 
 ## Prochaine étape
-1. William renvoie `cmp_v8.jpg` → jugement sur image + dépôt dans `captures/`.
-2. William dépose `game_v8.js` → `src/game.js` et `medina_fps_v8.html` → `jeu/medina_fps.html`.
-3. v9 : gants, sol (terre + pavés irréguliers), encombrement des rues, poussière/brume dorée, ombres de contact.
+1. William renvoie `cmp_v9.jpg` → jugement sur image + dépôt dans `captures/`.
+2. William dépose `game_v9.js` → `src/game.js` et `medina_fps_v9.html` → `jeu/medina_fps.html` (remplacent la v8).
+3. v10 : encombrement des rues (sacs, paniers, jarres, sacs de sable, caisses), ombres de contact, auvents en toile beige ; ajuster Souk (plus sombre) et Ruelle (moins saturée).
 4. Puis horizon (palmiers, minaret, antennes, linge), zones 3 et 4.
 5. Non testé : i/s réels sur PC avec GPU (à mesurer par William avec le compteur FPS corrigé).
