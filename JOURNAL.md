@@ -138,10 +138,17 @@ Dates = horloge du bac à sable (13/12/2026), non vérifiée par rapport à la d
   4. rappel : `shot_sandbox.js N` utilise `?shot&zone=N` (indice `ZONES` + 1), pas l'ordre de jeu.
 - **Non retrouvé** : le nom exact de la référence utilisée pour les notes 28 et 32 (probablement `(1)`, non vérifié). Les images `Gemini_*` n'existent que sur `main`, pas sur `v12`.
 
+## 20/12 — Notation de la v12e souk (boucle autonome, sans William)
+- Référence `Gemini_Generated_Image_c87b2456bc424a51 (1).jpeg` (main) affichée via `<img>` raw.githubusercontent → **OK** (l'échec précédent ne s'est pas reproduit).
+- Capture v12e : 640×360 dans le bac à sable (22 s), réduite à 480×270 WebP q55 (19 320 caractères base64), affichée 960×540 → OK.
+- **Note du critique : 32/100**, identique à la v12d : climatiseurs, câbles, étagères, charrette n'ont rien apporté à la note.
+- Seul critère validé : sol (pavés lisibles, mais répétitifs, sans débris).
+- Défauts : murs en aplats beige-gris ; toiles = plans rigides ; tapis = quelques bannières à losanges ; étals clairsemés ; particules uniformes, pas d'ombres de contact ni de poussière au sol ; bras-cylindre, main simpliste, arme peu définie ; PNJ flous ; pas de HUD.
+- Non vérifié : i/s chez William.
+
 ## Prochaine étape
-1. Capturer d'abord la référence souk (`Gemini_Generated_Image_c87b2456bc424a51%20(1).jpeg`, branche `main`, `<img>` dans `html`), puis capturer la v12e et la faire **noter** dans la même réponse.
-2. Souk : enduit écaillé / briques apparentes / volets ; pavés plus irréguliers ; HUD visible en mode shot.
-3. Arme/mains : vérifier la pose en vue fixe (mains visibles ?), puis zones 2 (ruelle), 3 (kasbah, référence `(2)`), toits (référence `.jpeg`), puis les 5 nouvelles zones.
-4. Regarder les références `(3)` à `(6)` et les associer aux zones.
-5. William (facultatif) : i/s de la v12d/v12e dans le souk.
-6. Fusionner `v11` puis `v12` dans `main` après validation.
+1. Souk : grandes surfaces d'abord — enduit des murs (écaillures, fissures, salissures, normal map), toiles affaissées avec plis, tapis berbères détaillés ; puis étals plus denses, poussière variée, débris au sol, HUD en mode shot.
+2. Arme/mains : main gantée et manche visibles en vue fixe, arme plus détaillée.
+3. Ensuite ruelle, kasbah (référence `(2)`), toits, puis les 5 nouvelles zones ; regarder les références `(3)` à `(6)`.
+4. William (facultatif) : i/s de la v12e dans le souk.
+5. Fusionner `v11` puis `v12` dans `main` après validation.
