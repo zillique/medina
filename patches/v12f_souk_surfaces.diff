@@ -1,0 +1,135 @@
+--- a/src/game.js
++++ b/src/game.js
+@@ -99,15 +99,21 @@
+   for (let i = 0; i < S; i += 3) { g.fillStyle = 'rgba(90,70,45,0.25)'; g.fillRect(i, 0, 1, S); g.fillRect(0, i, S, 1); }
+   noise(g, S, S, 4000, 0.4, ['#6d5a3e', '#cdb98f']); return c;
+ }
+-function rugTex(main = '#8e1f1c', sec = '#d9b26a') {
+-  const W = 256, H = 512, [c, g] = canvas(W, H);
++function rugTex(main = '#8e1f1c', sec = '#d9b26a') { // v12f : kilim berbère (bandes, losanges, zigzags, franges)
++  const W = 256, H = 512, [c, g] = canvas(W, H), dk = '#1c2a4a', cr = '#e8dcc0', pal = [sec, dk, cr, '#2f6a5a', '#c8632a', main];
+   g.fillStyle = main; g.fillRect(0, 0, W, H);
+-  g.strokeStyle = sec; g.lineWidth = 10; g.strokeRect(14, 14, W - 28, H - 28);
+-  g.strokeStyle = '#1c2a4a'; g.lineWidth = 6; g.strokeRect(30, 30, W - 60, H - 60);
+-  for (let k = 0; k < 3; k++) { const cy = 130 + k * 125; g.fillStyle = k % 2 ? '#1c2a4a' : sec; g.beginPath(); g.moveTo(W / 2, cy - 55); g.lineTo(W / 2 + 70, cy); g.lineTo(W / 2, cy + 55); g.lineTo(W / 2 - 70, cy); g.fill(); g.fillStyle = main; g.beginPath(); g.moveTo(W / 2, cy - 25); g.lineTo(W / 2 + 32, cy); g.lineTo(W / 2, cy + 25); g.lineTo(W / 2 - 32, cy); g.fill(); }
+-  for (let y = 40; y < H - 40; y += 12) { g.fillStyle = sec; g.fillRect(36, y, 6, 6); g.fillRect(W - 42, y, 6, 6); }
+-  noise(g, W, H, 9000, 0.35, ['#000000', '#f0d8a0']);
+-  g.fillStyle = '#e8dcc0'; for (let x = 0; x < W; x += 5) { g.fillRect(x, H - 8, 2, 8); }
++  let y = 10; while (y < H - 16) { const h = pick([10, 14, 22, 34, 48]), k = rnd(); const c1 = pick(pal), c2 = pick(pal);
++    if (k < 0.3) { g.fillStyle = c1; g.fillRect(8, y, W - 16, h); }
++    else if (k < 0.6) { g.fillStyle = c1; for (let x = 8; x < W - 8; x += h) { g.beginPath(); g.moveTo(x, y + h); g.lineTo(x + h / 2, y); g.lineTo(x + h, y + h); g.fill(); } }
++    else { g.fillStyle = c1; g.fillRect(8, y, W - 16, h); g.fillStyle = c2; for (let x = 8 + h / 2; x < W - 8; x += h * 1.4) { g.beginPath(); g.moveTo(x, y + 2); g.lineTo(x + h / 2 - 2, y + h / 2); g.lineTo(x, y + h - 2); g.lineTo(x - h / 2 + 2, y + h / 2); g.fill(); } }
++    y += h + rr(2, 10); }
++  // grand médaillon central
++  for (let k = 3; k >= 1; k--) { g.fillStyle = [cr, dk, sec, main][k]; g.beginPath(); g.moveTo(W / 2, H / 2 - 50 * k); g.lineTo(W / 2 + 34 * k, H / 2); g.lineTo(W / 2, H / 2 + 50 * k); g.lineTo(W / 2 - 34 * k, H / 2); g.fill(); }
++  g.strokeStyle = cr; g.lineWidth = 6; g.strokeRect(5, 5, W - 10, H - 10);
++  for (let i = 0; i < 30; i++) { g.fillStyle = `rgba(40,25,10,${rr(0.04, 0.12)})`; blob(g, rnd() * W, rnd() * H, rr(10, 50)); g.fill(); } // usure, poussière
++  for (let yy = 0; yy < H; yy += 2) { g.fillStyle = 'rgba(0,0,0,0.06)'; g.fillRect(0, yy, W, 1); } // trame
++  noise(g, W, H, 9000, 0.3, ['#000000', '#f0d8a0']);
++  g.fillStyle = cr; for (let x = 0; x < W; x += 5) { g.fillRect(x, H - 10, 2, 10); g.fillRect(x, 0, 2, 6); }
+   return c;
+ }
+ function latticeTex() { // moucharabieh / grille
+@@ -217,6 +223,8 @@
+ const M = {
+   plaster: new THREE.MeshStandardMaterial({ map: T.plaster, bumpMap: T.plasterH, bumpScale: 1.3, roughness: 0.95 }),
+   plaster2: new THREE.MeshStandardMaterial({ map: T.plaster2, bumpMap: T.plaster2H, bumpScale: 1.3, roughness: 0.95 }),
++  ochre: new THREE.MeshStandardMaterial({ map: T.plaster, bumpMap: T.plasterH, bumpScale: 1.6, color: 0xf2c48c, roughness: 0.95 }), // v12f : enduit ocre (souk)
++  ochre2: new THREE.MeshStandardMaterial({ map: T.plaster2, bumpMap: T.plaster2H, bumpScale: 1.6, color: 0xe8b47a, roughness: 0.95 }),
+   plasterL: new THREE.MeshStandardMaterial({ map: T.plasterL, bumpMap: T.plasterLH, bumpScale: 1.3, roughness: 0.95 }),
+   wood: new THREE.MeshStandardMaterial({ map: T.wood, roughness: 0.85 }),
+   darkwood: new THREE.MeshStandardMaterial({ map: T.wood, color: 0x6a5a48, roughness: 0.9 }),
+@@ -271,7 +279,7 @@
+     if (top) y += vn3(X * 1.3, 0, Z * 1.3) * 0.05;
+     x += dx; z += dz; P.setXYZ(i, x, y, z);
+     // AO : pied de mur sombre, léger assombrissement en haut, taches d'humidité/salissure à grande échelle
+-    const ao = 0.55 + 0.45 * Math.min(1, Math.max(0, Y / 1.6)), grime = 0.9 + 0.1 * vn3(X * 0.35, Y * 0.5, Z * 0.35);
++    const ao = 0.55 + 0.45 * Math.min(1, Math.max(0, Y / 1.6)), grime = 0.8 + 0.14 * vn3(X * 0.35, Y * 0.5, Z * 0.35) + 0.07 * Math.sin(X * 2.3 + Z * 1.7 + Math.sin(X * 0.4 + Z * 0.5) * 3) * (1 - Math.min(1, Y / 7)); // v12f : salissures + coulures plus visibles
+     const v = ao * grime; col[i * 3] = v; col[i * 3 + 1] = v * 0.985; col[i * 3 + 2] = v * 0.96;
+   }
+   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
+@@ -473,14 +481,17 @@
+   for (let i = 0; i < 4; i++) { blob(g, rnd() * 256, rnd() * 256, rr(10, 26)); g.fill(); }
+   g.globalCompositeOperation = 'source-over'; return c;
+ }
+-function clothTex(base = '#cdb88e') { // toile beige tachée et déchirée
++function clothTex(base = '#cdb88e') { // v12f : toile rayée, plis ombrés, taches, accrocs
+   const [c, g] = canvas(512); g.fillStyle = base; g.fillRect(0, 0, 512, 512);
++  const st = [['#b8863e', '#8a3a24'], ['#c9a36a', '#5a6a7a'], ['#a8443a', '#d8c49a']][(base.charCodeAt(2) + base.length) % 3];
++  for (let x = 0; x < 512; x += rr(26, 70)) { const w = rr(6, 26); g.fillStyle = pick(st); g.globalAlpha = rr(0.35, 0.7); g.fillRect(x, 0, w, 512); } g.globalAlpha = 1;
++  for (let y = 0; y < 512; y += rr(18, 46)) { const gr = g.createLinearGradient(0, y, 0, y + 24); gr.addColorStop(0, 'rgba(60,40,20,0)'); gr.addColorStop(0.5, `rgba(60,40,20,${rr(0.15, 0.32)})`); gr.addColorStop(0.6, `rgba(255,240,210,${rr(0.08, 0.18)})`); gr.addColorStop(1, 'rgba(60,40,20,0)'); g.fillStyle = gr; g.fillRect(0, y, 512, 24); } // plis
+   noise(g, 512, 512, 9000, 0.18, ['#8a7650', '#e6d6b0', '#a08a60']);
+-  for (let i = 0; i < 14; i++) { g.fillStyle = `rgba(90,70,40,${rr(0.05, 0.16)})`; blob(g, rnd() * 512, rnd() * 512, rr(20, 70)); g.fill(); }
++  for (let i = 0; i < 18; i++) { g.fillStyle = `rgba(80,60,35,${rr(0.08, 0.22)})`; blob(g, rnd() * 512, rnd() * 512, rr(20, 80)); g.fill(); }
+   for (let y = 0; y < 512; y += 3) { g.fillStyle = 'rgba(0,0,0,0.035)'; g.fillRect(0, y, 512, 1); }
+   g.globalCompositeOperation = 'destination-out';
+-  for (let i = 0; i < 7; i++) { const x = rnd() * 512, y = rnd() * 512; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) g.lineTo(x + rr(-60, 60), y + rr(-60, 60)); g.closePath(); g.fill(); }
+-  for (let x = 0; x < 512; x += rr(6, 22)) { g.fillRect(x, 0, rr(2, 8), rr(4, 40)); g.fillRect(x, 512 - rr(4, 30), rr(2, 8), 40); }
++  for (let i = 0; i < 5; i++) { const x = rnd() * 512, y = rnd() * 512; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) g.lineTo(x + rr(-40, 40), y + rr(-40, 40)); g.closePath(); g.fill(); }
++  for (let x = 0; x < 512; x += rr(6, 22)) { g.fillRect(x, 0, rr(2, 8), rr(4, 30)); g.fillRect(x, 512 - rr(4, 24), rr(2, 8), 40); }
+   g.globalCompositeOperation = 'source-over'; return c;
+ }
+ function rustTex() {
+@@ -557,8 +568,8 @@
+ // --- ZONE 1 : SOUK ---
+ {
+   const sg = new THREE.Mesh(new THREE.PlaneGeometry(2 * ALLEY + 1, 42), M.ground); sg.rotation.x = -Math.PI / 2; sg.position.set(0, 0.001, 27); add(sg, { shadow: false, hit: true });
+-  house(-1, 46, 38, 7.5, { band: 'B', mat: M.blue }); house(-1, 38, 29, 8, { mat: M.plaster, band: 'B' }); house(-1, 29, 20, 7, { mat: M.blue }); house(-1, 20, 13, 8.5, { mat: M.plaster2, band: 'T' }); house(-1, 13, 6, 7.5, { mat: M.blue, roofAntenna: true });
+-  house(1, 46, 37, 8, { mat: M.plaster2 }); house(1, 37, 28, 7.5, { mat: M.blue, band: 'B' }); house(1, 28, 19, 8.5, { mat: M.plaster, roofAntenna: true }); house(1, 19, 12, 7.5, { mat: M.blue }); house(1, 12, 6, 9, { mat: M.plasterL });
++  house(-1, 46, 38, 7.5, { band: 'B', mat: M.ochre }); house(-1, 38, 29, 8, { mat: M.ochre2, band: 'B' }); house(-1, 29, 20, 7, { mat: M.ochre }); house(-1, 20, 13, 8.5, { mat: M.ochre2, band: 'T' }); house(-1, 13, 6, 7.5, { mat: M.ochre, roofAntenna: true });
++  house(1, 46, 37, 8, { mat: M.ochre2 }); house(1, 37, 28, 7.5, { mat: M.ochre, band: 'B' }); house(1, 28, 19, 8.5, { mat: M.ochre2, roofAntenna: true }); house(1, 19, 12, 7.5, { mat: M.ochre }); house(1, 12, 6, 9, { mat: M.plasterL });
+   box(2 * ALLEY + 2, 9, 1.2, M.plaster, 0, 4.5, 47, { uv: 4, collide: true });
+   for (const [s, z, l] of [[-1, 41, 3.4], [-1, 34.5, 3.2], [-1, 25, 3.6], [-1, 17, 3.0], [1, 42.5, 3.0], [1, 33, 3.4], [1, 23, 3.2], [1, 15.5, 3.0], [-1, 9.5, 2.6]]) stall(s, z, l);
+   // toiture : nattes de roseau + toiles déchirées, avec des trouées (rais de lumière)
+@@ -592,10 +603,10 @@
+   g.fillStyle = '#4a3c2e'; g.fillRect(0, 0, S, S); gh.fillStyle = '#000'; gh.fillRect(0, 0, S, S);
+   const rows = 16; let y = 0;
+   for (let r = 0; r < rows; r++) { const h = S / rows; let x = -rnd() * 40;
+-    while (x < S) { const w = rr(44, 86), gap = 5;
+-      for (const ox of [0, -S, S]) { const X = x + ox + gap / 2, Y = y + gap / 2, W = w - gap, H = h - gap, R = rr(10, 20);
+-        const v = rr(0.75, 1.1), base = pick([[176, 160, 136], [160, 146, 124], [190, 172, 146], [150, 132, 110], [170, 150, 122]]);
+-        const col = base.map(k => Math.round(k * v));
++    while (x < S) { const w = rr(34, 96), gap = rr(4, 8);
++      for (const ox of [0, -S, S]) { const X = x + ox + gap / 2, Y = y + gap / 2, W = w - gap, H = h - gap, R = rr(3, 9);
++        const v = rr(0.75, 1.1), base = pick([[196, 168, 128], [178, 150, 112], [206, 182, 142], [160, 132, 98], [188, 160, 120], [140, 118, 92]]);
++        const col = base.map(k => Math.round(k * v)); if (rnd() < 0.12) { g.strokeStyle = 'rgba(40,28,16,0.7)'; g.lineWidth = 2; g.beginPath(); g.moveTo(X + rnd() * W, Y); g.lineTo(X + rnd() * W, Y + H * rr(0.4, 1)); g.stroke(); } // v12f : fissures
+         g.fillStyle = `rgb(${col})`; g.beginPath(); g.roundRect(X, Y, W, H, R); g.fill();
+         const gr = g.createRadialGradient(X + W * 0.4, Y + H * 0.35, 2, X + W / 2, Y + H / 2, W * 0.7); gr.addColorStop(0, 'rgba(255,245,220,.18)'); gr.addColorStop(1, 'rgba(40,25,10,.28)'); g.fillStyle = gr; g.beginPath(); g.roundRect(X, Y, W, H, R); g.fill();
+         for (let k = 0; k < 14; k++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '60,45,30' : '230,215,190'},${rr(0.05, 0.15)})`; g.fillRect(X + rnd() * W, Y + rnd() * H, rr(2, 7), rr(2, 7)); }
+@@ -683,6 +694,36 @@
+     const dm = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, color: 0xffffff, opacity: 0.55 });
+     for (let i = 0; i < 22; i++) { const s = rr(1, 3.2); const d = new THREE.Mesh(new THREE.PlaneGeometry(s, s * rr(0.6, 1.4)), dm); d.rotation.x = -Math.PI / 2; d.rotation.z = rnd() * 6; d.position.set(rr(-ALLEY + 0.5, ALLEY - 0.5), 0.012, rr(8, 46)); d.renderOrder = 1; world.add(d); } }
+ }
++// --- v12f : SOUK — grandes surfaces : plaques d'enduit tombé (briques), coulures, tapis couvrant les façades, toiles plissées ---
++{
++  const Z0 = 8, Z1 = 46;
++  // plaques d'enduit tombé : briques de terre cuite apparentes (décalques à bord irrégulier)
++  const brickDecal = (() => { const S = 512, [c, g] = canvas(S); g.save(); blob(g, S / 2, S / 2, S * 0.46, 22); g.clip();
++    g.fillStyle = '#6a4a30'; g.fillRect(0, 0, S, S);
++    for (let y = 0; y < S; y += 26) { const off = ((y / 26) | 0) % 2 ? 0 : 28; for (let x = -off; x < S; x += 56) { g.fillStyle = pick(['#9a6a48', '#a8765a', '#8a5a3a', '#b08262', '#7a5034', '#a27050']); g.fillRect(x + 3, y + 3, 51, 20); g.fillStyle = 'rgba(255,220,180,0.15)'; g.fillRect(x + 3, y + 3, 51, 3); g.fillStyle = 'rgba(30,15,5,0.3)'; g.fillRect(x + 3, y + 19, 51, 4); } }
++    noise(g, S, S, 12000, 0.3, ['#2a1a0a', '#d8b890']); g.restore();
++    g.strokeStyle = 'rgba(40,25,12,0.75)'; g.lineWidth = 10; blob(g, S / 2 + 4, S / 2 + 6, S * 0.46, 22); g.stroke(); // ombre du bord d'enduit
++    return c; })();
++  const bdM = new THREE.MeshStandardMaterial({ map: tex(brickDecal), bumpMap: tex(brickDecal, 1, false), bumpScale: 2, transparent: true, alphaTest: 0.1, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3 });
++  // coulures sombres verticales (humidité, rouille)
++  const streak = (() => { const [c, g] = canvas(64, 256); for (let i = 0; i < 8; i++) { const x = rr(8, 56), w = rr(2, 10), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, 'rgba(50,35,20,0.55)'); gr.addColorStop(1, 'rgba(50,35,20,0)'); g.fillStyle = gr; g.fillRect(x, 0, w, rr(120, 256)); } return c; })();
++  const stM = new THREE.MeshBasicMaterial({ map: tex(streak), transparent: true, depthWrite: false, color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -2 });
++  for (const sd of [-1, 1]) { const xf = sd * (ALLEY - 0.02);
++    for (let z = Z0 + rr(0.5, 2); z < Z1; z += rr(2.2, 4.5)) { const s = rr(0.9, 2.2); const p = new THREE.Mesh(new THREE.PlaneGeometry(s * rr(1, 1.6), s), bdM); p.position.set(xf - sd * 0.06, rnd() < 0.5 ? rr(0.6, 2.2) : rr(4.5, 7), z); p.rotation.y = -sd * Math.PI / 2; p.rotation.z = rnd() * 0.4; add(p, { shadow: false, hit: false }); }
++    for (let z = Z0 + rr(0.3, 1.5); z < Z1; z += rr(1.2, 3)) { const h = rr(2, 5); const p = new THREE.Mesh(new THREE.PlaneGeometry(rr(0.6, 1.4), h), stM); p.position.set(xf - sd * 0.05, rr(5.5, 8) - h / 2, z); p.rotation.y = -sd * Math.PI / 2; p.renderOrder = 1; world.add(p); }
++  }
++  // tapis couvrant les façades au niveau des étals (1 à 3,4 m), comme dans les souks à tapis
++  for (const sd of [-1, 1]) for (let z = Z0 + 0.6; z < Z1 - 0.6; z += rr(1.0, 1.4)) { if (rnd() < 0.25) continue;
++    const w = rr(0.9, 1.3), h = rr(1.6, 2.4), m = rugMats[(rnd() * rugMats.length) | 0];
++    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h, 6, 8), m); const pos = p.geometry.attributes.position, ph = rnd() * 6;
++    for (let k = 0; k < pos.count; k++) { const x = pos.getX(k), y = pos.getY(k); pos.setZ(k, Math.sin(x * 9 + ph) * 0.025 + Math.sin(y * 3 + ph) * 0.03 + (0.5 - y / h) * 0.06); }
++    p.geometry.computeVertexNormals(); p.position.set(sd * (ALLEY - 0.16), 1.15 + h / 2 + rr(-0.1, 0.25), z); p.rotation.y = -sd * Math.PI / 2; add(p, { hit: false }); }
++  // toiles plissées en travers (gros plis + creux), plus basses et nombreuses
++  for (let z = Z0 + 1.2; z < Z1; z += rr(1.8, 2.8)) { if (z > 28.5 && z < 33.5) continue; const w = rr(1.6, 2.6), sag = rr(0.5, 0.9);
++    const p = new THREE.Mesh(new THREE.PlaneGeometry(2 * ALLEY - 0.1, w, 28, 8), pick([M.cloth, M.cloth2, M.cloth])); const pos = p.geometry.attributes.position, ph = rnd() * 6;
++    for (let i = 0; i < pos.count; i++) { const u = pos.getX(i) / ALLEY, v = pos.getY(i) / w; pos.setZ(i, -(1 - u * u) * sag + Math.sin(u * 14 + ph) * 0.07 * (1 - u * u) + Math.sin(v * 9 + u * 4) * 0.05 + (v * v) * 0.25); }
++    p.geometry.computeVertexNormals(); p.rotation.x = -Math.PI / 2 + rr(-0.12, 0.12); p.rotation.y = rr(-0.08, 0.08); p.position.set(0, rr(4.8, 5.4), z); add(p, { hit: false }); }
++}
+ // --- v10 : encombrement de la ruelle (sacs de grain, jarres, paniers, sacs de sable) ---
+ {
+   const sackM = new THREE.MeshStandardMaterial({ map: T.burlap, color: 0xb8a888, bumpMap: T.burlap, bumpScale: 1.5, roughness: 1 });
