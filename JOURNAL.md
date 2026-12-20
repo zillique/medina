@@ -171,6 +171,13 @@ Dates = horloge du bac à sable (13/12/2026), non vérifiée par rapport à la d
 - **Vérifié (bac à sable, sans GPU)** : syntaxe OK ; aucune erreur de page ; **test de marche** des 7 passages (porte → tanneries → fondouk → médersa → riad → jardins → remparts → passerelle → toits) par pas de 0,25 m avec les collisions : aucun blocage, changement de zone à chaque fois ; zone des toits : 2 vagues lancées (17 ennemis). Capture 2×2 vue par moi (arche vers la ruelle, ruelle vers le fondouk, porte nord du riad, tour des remparts) : passages ouverts, pas de mur ni de fausse porte noire. Patch relu depuis GitHub et appliqué à la v12f2 → identique au fichier de travail (`cmp`).
 - **Non vérifié** : i/s chez William ; sensations de jeu ; combats pendant les passages ; écran de fin (non détecté par mon test) ; aspect des ruelles en détail ; une maison voisine du riad touche peut-être la ruelle sud (bord à x = -0,6, gardée par `carve`). Pas de note du critique (changement de structure, pas de graphisme).
 
+
+## 20/12/2026 — Clôture de la discussion : sauvegarde pour reprise
+- **Contrôle de la chaîne de patches depuis GitHub** (branche `v13`, fichiers retéléchargés) : v10 + 10 patches. **Problème trouvé** : `v12f2_souk_tons.diff` sur GitHub contenait une ligne de contexte mal recopiée (lignes `covers` de la zone 2 au lieu de la zone 1) → échec à v12f2, donc aussi à v13a. Une reprise aurait été bloquée.
+- **Corrigé** : patch redéposé à l'identique du fichier local (commit fb625f4), retéléchargé, identique (`cmp`). Chaîne complète rejouée : les 10 patches passent, résultat **identique à la v13a de travail** (264 241 octets, md5 `1d6f1006fb763dd96755503cc7c092f8`) ; `v12a_index.diff` OK ; syntaxe OK.
+- **`CLAUDE.md`** : ajout d'une section « Démarrage rapide d'une nouvelle session » (branche, phrase de reprise, contrôle md5, résumé de la Gauntlet Loop) et de la règle « rejouer toute la chaîne après chaque dépôt ».
+- **Non fait** : aucun changement du jeu dans cette étape ; pas de capture ni de note du critique.
+
 ## Prochaine étape
 1. William : jouer la v13a d'un bout à l'autre, donner les i/s (souk et autres zones) et les endroits bloquants.
 2. i/s du souk (20) : alléger particules et plans, fusionner des géométries.
