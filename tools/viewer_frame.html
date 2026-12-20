@@ -1,0 +1,45 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#000;overflow:hidden">
+<div id="__st" style="position:fixed;left:4px;bottom:2px;z-index:99999;font:11px monospace;color:#0f0;background:#000c">CHARGEMENT</div>
+<script>
+// Visionneuse v4 (cadre) : à charger dans un <iframe> d'un AUTRE site que la page parente,
+// pour que le calcul lourd du jeu tourne dans un processus séparé (la page parente reste réactive
+// et browser_inspect peut attendre le texte « SHOT_ »). Voir tools/viewer_parent.html.
+// Paramètres : ?cdn=<base URL du dépôt, finissant par />&z=<zone>&gp=<patchs game.js, séparés par des virgules>&hp=<patchs index.html>&n=<images rendues>&cam=<x,y,z,yaw,pitch facultatif>
+const P=new URLSearchParams(location.search);
+const CDN=P.get('cdn'),Z=P.get('z')||'1',GP=(P.get('gp')||'').split(',').filter(Boolean),HP=(P.get('hp')||'').split(',').filter(Boolean),NF=+(P.get('n')||40);
+window.__Q='?shot&zone='+Z;window.__LS={getItem:()=>null,setItem(){},removeItem(){}};
+const T0=performance.now();
+const st=t=>{t=t+' @'+Math.round(performance.now()-T0)+'ms';document.getElementById('__st').textContent=t;try{parent.postMessage({medina:t},'*')}catch(e){}};
+window.addEventListener('error',e=>st('SHOT_ERREUR '+e.message));
+function applyDiff(src,diff){const d=diff.split('\n'),s=src.split('\n'),out=[];let pos=0,i=0;
+while(i<d.length){const m=/^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@/.exec(d[i]);if(!m){i++;continue}
+const a=+m[1]-1;for(;pos<a;pos++)out.push(s[pos]);i++;
+while(i<d.length&&!d[i].startsWith('@@')){const l=d[i];
+if(l.startsWith(' ')||(l===''&&i<d.length-1&&' +-'.includes(d[i+1][0]||'x'))){if(s[pos]!==l.slice(1))throw Error('contexte l.'+(pos+1));out.push(s[pos++])}
+else if(l.startsWith('-')){if(s[pos]!==l.slice(1))throw Error('suppr l.'+(pos+1));pos++}
+else if(l.startsWith('+'))out.push(l.slice(1));i++}}
+for(;pos<s.length;pos++)out.push(s[pos]);return out.join('\n')}
+const get=async p=>{const r=await fetch(CDN+p);if(!r.ok)throw Error(p+' '+r.status);return r.text()};
+const parse=l=>l.split(',').map(p=>p.trim()).filter(Boolean).map(p=>{const m=/^(\w+)\s+as\s+(\w+)$/.exec(p);return m?[m[1],m[2]]:[p,p]});
+(async()=>{try{
+if(!CDN)throw Error('paramètre cdn manquant');
+const [g0,h0,core0,mod,...pt]=await Promise.all(['src/game.js','src/index.html','vendor/three/three.core.js','vendor/three/three.module.js',...GP.map(p=>'patches/'+p+'.diff'),...HP.map(p=>'patches/'+p+'.diff')].map(get));
+st('TELECHARGE');
+let g=g0,h=h0,core=core0;GP.forEach((p,i)=>g=applyDiff(g,pt[i]));HP.forEach((p,i)=>h=applyDiff(h,pt[GP.length+i]));
+let m=/^export \{([^}]*)\};\s*$/m.exec(core);const cex=parse(m[1]);core=core.slice(0,m.index)+core.slice(m.index+m[0].length);
+const coreJs='const __core=(()=>{\n'+core+'\nreturn {'+cex.map(([l,e])=>e+':'+l).join(',')+'};\n})();\n';
+const L=mod.split('\n'),imp=parse(/import \{([^}]*)\} from/.exec(L[5])[1]),rex=parse(/export \{([^}]*)\} from/.exec(L[6])[1]);let rest=L.slice(7).join('\n');
+m=/^export \{([^}]*)\};\s*$/m.exec(rest);const mex=parse(m[1]);rest=rest.slice(0,m.index)+rest.slice(m.index+m[0].length);
+const modJs='const THREE=Object.freeze((()=>{\nconst {'+imp.map(([l,e])=>e!==l?e+':'+l:l).join(',')+'}=__core;\n'+rest+'\nreturn {'+rex.map(([l,e])=>e+':__core.'+l).join(',')+','+mex.map(([l,e])=>e+':'+l).join(',')+'};\n})());\n';
+const G=g.split('\n');if(!G[0].startsWith("import * as THREE from 'three'"))throw Error('import three introuvable');g=G.slice(1).join('\n');
+g=g.split('location.search').join('window.__Q').split('localStorage').join('window.__LS');
+const END='frame();\nwindow.__ready = true;';if(!g.includes(END))throw Error('fin du jeu introuvable');
+g=g.replace(END,"frame(); window.__cam && window.__cam(camera); for (let i = 0; i < "+NF+"; i++) { const n = performance.now(); update(0.016, n); vmCam.aspect = camera.aspect; vmCam.updateProjectionMatrix(); renderPost(0.016, n); }\nwindow.__ready = true;");
+const doc=new DOMParser().parseFromString(h,'text/html');
+doc.querySelectorAll('style').forEach(s=>document.head.appendChild(s.cloneNode(true)));
+[...doc.body.children].forEach(n=>{if(n.tagName!=='SCRIPT')document.body.appendChild(document.importNode(n,true))});
+st('PATCHS OK');await new Promise(r=>setTimeout(r,50));
+const sc=document.createElement('script');sc.textContent='(()=>{'+coreJs+modJs+g+'\n})();';document.body.appendChild(sc);
+st(window.__ready?'SHOT_OK':'SHOT_ERREUR jeu non prêt');
+}catch(e){st('SHOT_ERREUR '+e.message)}})();
+</script></body></html>
