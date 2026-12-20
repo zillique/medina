@@ -82,7 +82,15 @@ Dates = horloge du bac à sable (13/12/2026), non vérifiée par rapport à la d
 - **Non vérifié** : aspect réel des nouvelles zones, i/s, combats, collisions en marchant, clic molette réel, écran de fin affiché.
 - Erreur évitée : `node --check src/game.js` ne détecte pas toutes les erreurs (fichier traité hors module) → vérifier avec une copie `.mjs`.
 
+## 20/12/2026 — Essai de boucle visuelle autonome (demande de William : « être parfaitement autonome »)
+- **Constaté** (page de test dans le navigateur de vérification `browser_inspect`, Browserbase) : WebGL2 disponible avec un **vrai GPU** (« ANGLE (Intel, Mesa Intel UHD Graphics 630) ») ; WebGPU absent. jsDelivr sert le dépôt : `cdn.jsdelivr.net/gh/zillique/medina@<commit>/src/game.js` → 200, `application/javascript`. `raw.githubusercontent.com` → `text/plain` (inutilisable pour un module).
+- **Ajouté** : `tools/viewer_cdn.html` (2,5 Ko, à coller dans le champ `html` du navigateur). Il télécharge `src/game.js` (v10) + `src/index.html` + patches à la révision `REV`, applique les patches en JavaScript (même algorithme que `apply_patch.py`), remplace `location.search` par `window.__Q` et `localStorage` par un faux stockage (page `about:blank` : `localStorage` interdit), puis lance la vue fixe.
+- **Vérifié** : l'applicateur JavaScript, testé dans Node sur les patches locaux, redonne **exactement** `game_v12a.js` (comparaison de chaînes) et l'aide v12a de `index.html`. Dans le navigateur de vérification : patches appliqués, HUD et menu v12a affichés (texte « R / wheel click reload »), puis erreur `localStorage` → corrigée.
+- **Échec** : après la correction, 2 essais (1280×720 puis 640×360) ont donné « Runtime.evaluate a expiré » : la construction de la scène bloque la page plus longtemps que l'attente de l'outil (`wait_for_text`). **Aucune capture du rendu 3D obtenue.** Limite de 5 captures par réponse atteinte.
+- **Pistes pour la suite** (non testées) : (1) construire la scène par morceaux en rendant la main au navigateur (`await` entre zones / îlots) ou ne construire que la zone demandée en mode `shot` ; (2) essai sans `wait_for_text` ; (3) voie de secours : capture faite dans le bac à sable (SwiftShader, ≈ 1 min par vue), réduite en JPEG et intégrée en base64 dans une page montrée au navigateur (≈ 27 000 caractères à 480 px).
+
 ## Prochaine étape
-1. William : jouer la v12a (partie complète ou `?start=4` … `?start=9`), envoyer une capture par nouvelle zone (sans menu) + i/s.
-2. Corriger les nouvelles zones d'après les captures, puis souk et ruelle (murs moins « en blocs », sol, toiles, poussière).
-3. Fusionner `v11` puis `v12` dans `main` après validation.
+1. Rendre la boucle visuelle autonome (pistes ci-dessus), puis capturer les 10 zones et les faire noter par le critique.
+2. William (en parallèle, facultatif) : capture des nouvelles zones (`?start=4` … `?start=9`) + i/s.
+3. Corriger les nouvelles zones, puis souk et ruelle (murs moins « en blocs », sol, toiles, poussière).
+4. Fusionner `v11` puis `v12` dans `main` après validation.
