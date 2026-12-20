@@ -1,0 +1,249 @@
+--- a/src/game.js
++++ b/src/game.js
+@@ -1500,6 +1500,134 @@
+ let lastPZ = 0;
+ 
+ // =====================================================================
++// v11 — NOUVELLE ZONE « LE RIAD » (entre la kasbah et les toits) — patio à arcades, fontaine, orangers
++// =====================================================================
++const RX = -300, RZ = 0; // centre du patio
++const RIAD = { x0: RX - 10.55, x1: RX + 10.55, z0: RZ - 12.55, z1: RZ + 12.55, vz: RZ + 17.2 };
++function bejmatTex() { // sol : briquettes de terre cuite en chevrons + petits carreaux de zellige
++  const S = 512, [c, g] = canvas(S); g.fillStyle = '#8a5a3c'; g.fillRect(0, 0, S, S);
++  const bw = 48, bh = 16;
++  for (let y = -S; y < 2 * S; y += bh) for (let x = -S; x < 2 * S; x += bw) {
++    const k = ((x / bw) + (y / bh)) & 1; g.save(); g.translate(x + (y / bh % 2) * bw / 2, y); g.rotate(k ? Math.PI / 4 : -Math.PI / 4);
++    const l = rr(-14, 10); g.fillStyle = `rgb(${172 + l},${104 + l * 0.8},${70 + l * 0.6})`; g.fillRect(1, 1, bw - 2, bh - 2); g.restore(); }
++  for (let y = 0; y < S; y += 64) for (let x = 0; x < S; x += 64) { g.fillStyle = (x + y) % 128 ? '#1f6f73' : '#e8dcc2'; g.save(); g.translate(x + 32, y + 32); g.rotate(Math.PI / 4); g.fillRect(-6, -6, 12, 12); g.restore(); }
++  noise(g, S, S, 9000, 0.22, ['#000', '#fff', '#5a3a24']); return c;
++}
++function stuccoTex() { // frise de stuc sculpté (muqarnas simplifiés + entrelacs)
++  const W = 256, H = 64, [c, g] = canvas(W, H); g.fillStyle = '#e9dcc0'; g.fillRect(0, 0, W, H);
++  g.strokeStyle = '#a8977a'; g.lineWidth = 2;
++  for (let x = 0; x < W; x += 16) { g.beginPath(); g.arc(x + 8, 22, 7, Math.PI, 0); g.stroke(); g.beginPath(); g.moveTo(x, 22); g.lineTo(x, 34); g.stroke(); }
++  for (let x = 0; x < W; x += 32) { g.beginPath(); g.moveTo(x, 50); g.lineTo(x + 16, 38); g.lineTo(x + 32, 50); g.lineTo(x + 16, 62); g.closePath(); g.stroke(); }
++  g.fillStyle = '#b9a888'; g.fillRect(0, 0, W, 4); g.fillRect(0, 34, W, 3); noise(g, W, H, 1500, 0.2, ['#000', '#fff']); return c;
++}
++function greenTileTex() { // tuiles vernissées vertes
++  const S = 128, [c, g] = canvas(S); for (let x = 0; x < S; x += 16) { const gr = g.createLinearGradient(x, 0, x + 16, 0); gr.addColorStop(0, '#1d4a33'); gr.addColorStop(0.5, '#3f8a5e'); gr.addColorStop(1, '#173d2a'); g.fillStyle = gr; g.fillRect(x, 0, 16, S); }
++  g.fillStyle = 'rgba(0,0,0,0.35)'; for (let y = 0; y < S; y += 32) g.fillRect(0, y, S, 3); noise(g, S, S, 800, 0.25, ['#000', '#cfe']); return c;
++}
++const TR = { bej: tex(bejmatTex(), 1), stuc: tex(stuccoTex(), 1), tile: tex(greenTileTex(), 1) }; TR.zd = T.zellige.clone(); TR.zd.repeat.set(1, 1); TR.zd.needsUpdate = true;
++const MR = {
++  floor: new THREE.MeshStandardMaterial({ map: TR.bej, bumpMap: TR.bej, bumpScale: 1.2, roughness: 0.85 }),
++  arc: new THREE.MeshStandardMaterial({ map: T.plasterL, bumpMap: T.plasterLH, bumpScale: 1.0, color: 0xf2e6d0, roughness: 0.95 }),
++  wall: new THREE.MeshStandardMaterial({ map: T.plaster, bumpMap: T.plasterH, bumpScale: 1.2, color: 0xe8c9a0, roughness: 0.95 }),
++  zd: new THREE.MeshStandardMaterial({ map: TR.zd, roughness: 0.35, metalness: 0.05 }),
++  stuc: new THREE.MeshStandardMaterial({ map: TR.stuc, bumpMap: TR.stuc, bumpScale: 2, roughness: 0.9 }),
++  tile: new THREE.MeshStandardMaterial({ map: TR.tile, roughness: 0.4, metalness: 0.1 }),
++  cedar: new THREE.MeshStandardMaterial({ map: T.wood, color: 0x8a5634, roughness: 0.8 }),
++  water: new THREE.MeshStandardMaterial({ color: 0x2f5f66, roughness: 0.08, metalness: 0.35 }),
++  foliage: new THREE.MeshStandardMaterial({ color: 0x35542a, roughness: 0.85, flatShading: true }),
++  orange: new THREE.MeshStandardMaterial({ color: 0xe8801c, roughness: 0.6 }),
++  door: new THREE.MeshStandardMaterial({ map: T.wood, color: 0x5a3a22, roughness: 0.85 }),
++};
++TR.stuc.wrapT = THREE.ClampToEdgeWrapping;
++// façade d'arcades (arcs outrepassés) — une seule géométrie extrudée ; les piliers deviennent des obstacles
++function arcade(cx, cz, len, H, n, w, spring, thick, ry, upper = false) {
++  const s = new THREE.Shape(), r = w / 2, pitch = len / n; s.moveTo(-len / 2, 0);
++  for (let i = 0; i < n; i++) { const xc = -len / 2 + pitch * (i + 0.5), cy = spring + 1.08 * r * Math.sin(0.35);
++    s.lineTo(xc - r, 0); s.lineTo(xc - r, spring); s.absarc(xc, cy, r * 1.08, Math.PI + 0.35, -0.35, true); s.lineTo(xc + r, spring); s.lineTo(xc + r, 0); }
++  s.lineTo(len / 2, 0); s.lineTo(len / 2, H); s.lineTo(-len / 2, H); s.closePath();
++  const g = new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: false, curveSegments: 10 }); g.translate(0, 0, -thick / 2); worldUV(g, 4);
++  const m = new THREE.Mesh(g, MR.arc); m.position.set(cx, upper ? 4.6 : 0, cz); m.rotation.y = ry; add(m);
++  // piliers : obstacles + soubassement en zellige + chapiteau
++  const c = Math.cos(ry), sn = Math.sin(ry);
++  for (let i = 0; i <= n; i++) { const lx = -len / 2 + pitch * i, pw = (i === 0 || i === n) ? (pitch - w) : (pitch - w);
++    const wx = cx + lx * c, wz = cz - lx * sn;
++    if (!upper) {
++      const zb = new THREE.Mesh(new THREE.BoxGeometry(pw * (i === 0 || i === n ? 0.5 : 1) + 0.04, 1.15, thick + 0.04), MR.zd); worldUV(zb.geometry, 1); zb.position.set(wx + (i === 0 ? 1 : i === n ? -1 : 0) * pw * 0.25 * c, 0.575, wz - (i === 0 ? 1 : i === n ? -1 : 0) * pw * 0.25 * sn); zb.rotation.y = ry; add(zb, { shadow: false });
++      const cap = new THREE.Mesh(new THREE.BoxGeometry(pw * (i === 0 || i === n ? 0.5 : 1) + 0.12, 0.16, thick + 0.12), MR.stuc); cap.position.set(zb.position.x, spring - 0.05, zb.position.z); cap.rotation.y = ry; add(cap, { shadow: false });
++      const hw = (i === 0 || i === n) ? pw * 0.5 : pw * 0.5; colliders.push(new THREE.Box3(new THREE.Vector3(wx - (Math.abs(c) > 0.5 ? hw : thick / 2), 0, wz - (Math.abs(c) > 0.5 ? thick / 2 : hw)), new THREE.Vector3(wx + (Math.abs(c) > 0.5 ? hw : thick / 2), 4, wz + (Math.abs(c) > 0.5 ? thick / 2 : hw))));
++      contactShadow(wx, wz, Math.abs(c) > 0.5 ? pw : thick, Math.abs(c) > 0.5 ? thick : pw, 0);
++    } else if (i < n) { // garde-corps en bois ajouré (moucharabieh) dans chaque baie de l'étage
++      const bx2 = -len / 2 + pitch * (i + 0.5), px = cx + bx2 * c, pz = cz - bx2 * sn;
++      const p = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.9), M.lattice); p.position.set(px, 4.6 + 0.47, pz); p.rotation.y = ry; add(p, { hit: false });
++      const rail2 = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, 0.14), MR.cedar); rail2.position.set(px, 4.6 + 0.95, pz); rail2.rotation.y = ry; add(rail2, { shadow: false });
++    }
++  }
++  // bandeau de stuc sculpté au-dessus des arcs
++  const fr = new THREE.Mesh(new THREE.BoxGeometry(len + thick, 0.5, thick + 0.06), MR.stuc); fr.geometry.attributes.uv.array.forEach((v, k, a) => { if (k % 2 === 0) a[k] = v * len / 2.2; }); fr.position.set(cx, (upper ? 4.6 : 0) + H - 0.32, cz); fr.rotation.y = ry; add(fr, { shadow: false });
++  return m;
++}
++(function buildRiad() {
++  const GX = 8.4, GZ = 10.4, WX = 11.2, WZ = 13.2, H1 = 4.6, H2 = 3.7, TH = 0.55;
++  // sol en bejmat (patio + galeries)
++  const fl = new THREE.Mesh(new THREE.PlaneGeometry(2 * WX, 2 * WZ + 5), MR.floor); fl.rotation.x = -Math.PI / 2; fl.position.set(RX, 0.002, RZ + 2.5); TR.bej.repeat.set(WX / 1.6, (2 * WZ + 5) / 3.2); add(fl, { shadow: false });
++  // arcades rez-de-chaussée (6 baies E/O, 5 baies N/S) + étage
++  arcade(RX, RZ + GZ, 2 * GX + TH, H1, 5, 2.3, 2.55, TH, 0); arcade(RX, RZ - GZ, 2 * GX + TH, H1, 5, 2.3, 2.55, TH, 0);
++  arcade(RX - GX, RZ, 2 * GZ - TH, H1, 6, 2.3, 2.55, TH, Math.PI / 2); arcade(RX + GX, RZ, 2 * GZ - TH, H1, 6, 2.3, 2.55, TH, Math.PI / 2);
++  arcade(RX, RZ + GZ, 2 * GX + TH, H2, 5, 1.7, 2.4, TH, 0, true); arcade(RX, RZ - GZ, 2 * GX + TH, H2, 5, 1.7, 2.4, TH, 0, true);
++  arcade(RX - GX, RZ, 2 * GZ - TH, H2, 6, 1.7, 2.4, TH, Math.PI / 2, true); arcade(RX + GX, RZ, 2 * GZ - TH, H2, 6, 1.7, 2.4, TH, Math.PI / 2, true);
++  // plafonds de galerie en cèdre (rez + étage) et toits de tuiles vertes débordants
++  const top = H1 + H2;
++  for (const [x, z, w, d] of [[RX, RZ + (GZ + WZ) / 2, 2 * WX, WZ - GZ], [RX, RZ - (GZ + WZ) / 2, 2 * WX, WZ - GZ], [RX - (GX + WX) / 2, RZ, WX - GX, 2 * GZ], [RX + (GX + WX) / 2, RZ, WX - GX, 2 * GZ]]) {
++    const c1 = new THREE.Mesh(new THREE.BoxGeometry(w, 0.22, d), MR.cedar); c1.position.set(x, H1 - 0.1, z); add(c1);
++    const c2 = new THREE.Mesh(new THREE.BoxGeometry(w, 0.22, d), MR.cedar); c2.position.set(x, top, z); add(c2); }
++  for (const [x, z, w, ry] of [[RX, RZ + GZ - 0.55, 2 * GX + 2.4, 0], [RX, RZ - GZ + 0.55, 2 * GX + 2.4, Math.PI], [RX - GX + 0.55, RZ, 2 * GZ + 2.4, -Math.PI / 2], [RX + GX - 0.55, RZ, 2 * GZ + 2.4, Math.PI / 2]]) {
++    const t = new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, 1.9), MR.tile); TR.tile.repeat.set(w / 1.2, 1); t.rotation.order = 'YXZ'; t.rotation.y = ry; t.rotation.x = 0.42; t.position.set(x, top + 0.45, z); add(t);
++    const eave = new THREE.Mesh(new THREE.BoxGeometry(w, 0.18, 0.3), MR.cedar); eave.rotation.y = ry; eave.position.set(x + (ry === -Math.PI / 2 ? 0.75 : ry === Math.PI / 2 ? -0.75 : 0), top + 0.05, z + (ry === 0 ? -0.75 : ry === Math.PI ? 0.75 : 0)); add(eave, { shadow: false }); }
++  // murs extérieurs (haut, enduit ocre) + soubassement zellige + portes cloutées
++  const ow = (w, d, x, z) => { box(w, top + 1.2, d, MR.wall, x, (top + 1.2) / 2, z, { uv: 4, collide: true, noContact: true }); footprints.push({ x, z, w, d }); };
++  ow(0.6, 2 * WZ, RX - WX - 0.3, RZ); ow(0.6, 2 * WZ, RX + WX + 0.3, RZ);
++  ow(2 * WX + 1.2, 0.6, RX, RZ - WZ - 0.3);
++  ow(WX - 1.1 + 0.6, 0.6, RX - (WX + 1.1) / 2 - 0.3, RZ + WZ + 0.3); ow(WX - 1.1 + 0.6, 0.6, RX + (WX + 1.1) / 2 + 0.3, RZ + WZ + 0.3);
++  for (const [x, z, w, d] of [[RX - WX + 0.03, RZ, 0.06, 2 * WZ], [RX + WX - 0.03, RZ, 0.06, 2 * WZ], [RX, RZ - WZ + 0.03, 2 * WX, 0.06]]) { const zb = new THREE.Mesh(new THREE.BoxGeometry(w, 1.2, d), MR.zd); worldUV(zb.geometry, 1); zb.position.set(x, 0.6, z); add(zb, { shadow: false }); contactShadow(x, z, Math.max(w, 0.1), Math.max(d, 0.1)); }
++  const door = (x, z, ry, dark = false) => { const f = new THREE.Mesh(new THREE.ExtrudeGeometry(horseshoeShape(1.7, 3.0, 0.85), { depth: 0.08, bevelEnabled: false }), dark ? M.hole : MR.door); f.position.set(x, 0, z); f.rotation.y = ry; add(f, { shadow: false });
++    if (!dark) for (let i = 0; i < 18; i++) { const n = new THREE.Mesh(new THREE.SphereGeometry(0.025, 5, 4), M.brass); n.position.set(-0.6 + (i % 6) * 0.24, 0.5 + Math.floor(i / 6) * 0.8, 0.09); f.add(n); }
++    const fr2 = new THREE.Mesh(new THREE.ExtrudeGeometry(horseshoeShape(2.1, 3.25, 1.05), { depth: 0.04, bevelEnabled: false }), MR.zd); fr2.position.set(0, 0, -0.03); f.add(fr2); };
++  door(RX - WX + 0.04, RZ - 5.2, Math.PI / 2); door(RX - WX + 0.04, RZ + 5.2, Math.PI / 2, true); door(RX + WX - 0.04, RZ - 5.2, -Math.PI / 2, true); door(RX + WX - 0.04, RZ + 5.2, -Math.PI / 2);
++  door(RX, RZ - WZ + 0.04, 0, true); // porte nord (arrivée des renforts)
++  // vestibule d'entrée (sud) — couloir coudé sombre
++  box(0.5, 4.2, 4.6, MR.wall, RX - 1.35, 2.1, RZ + WZ + 2.6, { uv: 4, noContact: true }); box(0.5, 4.2, 4.6, MR.wall, RX + 1.35, 2.1, RZ + WZ + 2.6, { uv: 4, noContact: true });
++  box(3.2, 0.4, 4.6, MR.cedar, RX, 4.2, RZ + WZ + 2.6); box(3.2, 4.2, 0.5, MR.wall, RX, 2.1, RZ + WZ + 5.1, { uv: 4, noContact: true });
++  // fontaine octogonale en zellige
++  const b1 = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.85, 0.62, 8), MR.zd); worldUV(b1.geometry, 1); b1.position.set(RX, 0.31, RZ); add(b1, { collide: true });
++  const rim = new THREE.Mesh(new THREE.CylinderGeometry(1.82, 1.82, 0.08, 8), MR.arc); rim.position.set(RX, 0.64, RZ); add(rim);
++  const wt = new THREE.Mesh(new THREE.CylinderGeometry(1.62, 1.62, 0.02, 8), MR.water); wt.position.set(RX, 0.58, RZ); add(wt, { shadow: false });
++  lathe([[0, 0], [0.14, 0], [0.1, 0.5], [0.12, 0.62], [0.55, 0.72], [0.6, 0.8], [0.06, 0.82], [0.05, 1.05], [0.1, 1.12], [0.0, 1.2]], MR.arc, RX, 0.58, RZ, 16);
++  contactShadow(RX, RZ, 3.4, 3.4);
++  // orangers dans des bacs carrés bordés de zellige
++  for (const [dx, dz] of [[-4.3, -5.4], [4.3, -5.4], [-4.3, 5.4], [4.3, 5.4]]) { const x = RX + dx, z = RZ + dz;
++    const bac = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.5, 1.7), MR.zd); worldUV(bac.geometry, 1); bac.position.set(x, 0.25, z); add(bac, { collide: true }); contactShadow(x, z, 1.7, 1.7);
++    const soil = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.02, 1.5), M.hole); soil.position.set(x, 0.5, z); add(soil, { shadow: false, hit: false });
++    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 1.9, 6), M.trunk); tr.position.set(x, 1.4, z); tr.rotation.z = rr(-0.08, 0.08); add(tr);
++    for (let k = 0; k < 5; k++) { const cg = new THREE.IcosahedronGeometry(rr(0.65, 0.9), 1); const P = cg.attributes.position; for (let i = 0; i < P.count; i++) P.setXYZ(i, P.getX(i) * rr(0.85, 1.15), P.getY(i) * rr(0.75, 1.05), P.getZ(i) * rr(0.85, 1.15)); cg.computeVertexNormals();
++      const cn = new THREE.Mesh(cg, MR.foliage); cn.position.set(x + rr(-0.6, 0.6), 2.55 + rr(-0.15, 0.45), z + rr(-0.6, 0.6)); add(cn); }
++    for (let k = 0; k < 14; k++) { const o = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 5), MR.orange); const a = rnd() * 6.28, rr2 = rr(0.75, 1.15); o.position.set(x + Math.cos(a) * rr2, 2.2 + rnd() * 1.0, z + Math.sin(a) * rr2); add(o, { shadow: false, hit: false }); } }
++  // galeries : lanternes, jarres, banquettes, tapis
++  for (const z of [-7, 0, 7]) { lantern(RX - (GX + WX) / 2, H1 - 0.2, RZ + z, z === 0); lantern(RX + (GX + WX) / 2, H1 - 0.2, RZ + z, false); }
++  jar(RX - WX + 0.6, RZ - 9.5, 1.4); jar(RX - WX + 0.7, RZ - 8.6, 1); jar(RX + WX - 0.6, RZ + 9.6, 1.3); jar(RX + WX - 0.7, RZ - 1.8, 1.5);
++  crate(RX + 9.6, RZ + 1.6); crate(RX - 9.7, RZ + 8.6); sandbags(RX + 2.6, RZ - 8.2, 6, 2, 0);
++  const sofa = (x, z, w, d) => { const s = new THREE.Mesh(new THREE.BoxGeometry(w, 0.42, d), rugMats[1]); s.position.set(x, 0.21, z); add(s, { collide: true }); };
++  sofa(RX - WX + 0.5, RZ + 1.5, 0.8, 3.6); sofa(RX + WX - 0.5, RZ + 6.5, 0.8, 3.0);
++  // ombre du patio : légère poussière lumineuse sous les arcades (rayons)
++  // ligne d'horizon : maisons voisines + minaret au-dessus des toits
++  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, d = rr(19, 30), x = RX + Math.cos(a) * d * 1.1, z = RZ + Math.sin(a) * d, h = rr(10, 14.5), w = rr(6, 11);
++    box(w, h, rr(6, 10), pick([M.plaster, M.plaster2, M.plasterL]), x, h / 2, z, { uv: 4, noContact: true, hit: false }); }
++  { const mx = RX + 17, mz = RZ - 24, mh = 26; const mn = new THREE.Mesh(new THREE.BoxGeometry(4, mh, 4), M.minaret); mn.position.set(mx, mh / 2, mz); add(mn, { hit: false });
++    const lan = new THREE.Mesh(new THREE.BoxGeometry(2.2, 4, 2.2), M.minaret); lan.position.set(mx, mh + 2, mz); add(lan, { hit: false });
++    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 6, 0, 6.3, 0, Math.PI / 2), MR.tile); dome.position.set(mx, mh + 4, mz); add(dome, { hit: false });
++    const tz = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.7, 4.3), MR.zd); tz.position.set(mx, mh - 0.6, mz); add(tz, { hit: false }); }
++})();
++
++// =====================================================================
+ // v3 — DÉROULÉ DE MISSION, IA, GRENADES, MORT/RÉAPPARITION, HEURE DU JOUR
+ // =====================================================================
+ const stats = { kills: 0, shots: 0, hits: 0, t0: performance.now() };
+@@ -1521,8 +1649,17 @@
+     enemies: [[338, -6], [341, 4], [336, 12], [344, -10], [347, 8]], allies: [[302.9, -2.6], [302.9, 2.8]],
+     covers: [[334.6, -9], [337, 2.4], [334.6, 12], [343.6, -3], [344, 12.0], [347.6, -11], [340, -5.2], [345.5, 7.2], [338.5, 14.2], [331.5, 5.2]],
+     sun: [72, 13, 26], sunCol: 0xffb060, fog: 0xe8b98a, fogD: 0.0032, expo: 1.18 },
++  { id: 5, name: 'CLEAR THE RIAD', obj: new THREE.Vector3(RX, 1.5, RZ - 12), cp: [RX, RZ + 16.4, 0],
++    enemies: [[RX - 2, RZ - 6.5], [RX + 3.2, RZ - 8.6], [RX - 6.4, RZ - 9.4], [RX + 7.0, RZ - 3.5], [RX - 1, RZ - 11.2], [RX + 5.6, RZ + 1.5]],
++    allies: [[RX - 1.4, RZ + 12.2], [RX + 1.4, RZ + 12.6]],
++    covers: [[RX - 1.9, RZ - 1.6], [RX + 1.9, RZ - 1.6], [RX - 4.3, RZ - 6.6], [RX + 4.3, RZ - 6.6], [RX - 4.3, RZ + 4.2], [RX + 4.3, RZ + 4.2], [RX - 7.6, RZ - 7.0], [RX + 7.6, RZ - 3.5], [RX + 2.6, RZ - 9.2], [RX - 9.6, RZ + 7.6], [RX + 9.6, RZ + 2.6], [RX - 5, RZ - 9.6]],
++    sun: [-24, 30, -9], sunCol: 0xffdcae, fog: 0xd9c4a2, fogD: 0.006, expo: 1.12, sat: 0.84 },
+ ];
+-let zoneIdx = 0, zone = ZONES[0], wave = 0, waveT = 0, missionDone = false, deadT = 0;
++let zoneIdx = 0, zone = ZONES[0], wave = 0, waveT = 0, missionDone = false, deadT = 0, gateOpen = false;
++let gateTxt = '', lastT = 0, closedT = 0;
++// halo lumineux dans l'arche quand la porte s'ouvre
++const gateBeacon = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 6, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
++gateBeacon.position.set(0, 3, -83.5); gateBeacon.visible = false; scene.add(gateBeacon);
+ const allyMat = new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending });
+ function setObjective(z) {
+   objective.copy(z.obj); $('objective').innerHTML = '<b>OBJECTIVE:</b> ' + z.name;
+@@ -1531,7 +1668,7 @@
+ function clearActors(list) { for (const a of list) scene.remove(a); list.length = 0; }
+ function poseKneel(s, k) { const u = s.userData; u.kneel = k; }
+ function startZone(i, fromCheckpoint = false) {
+-  zoneIdx = i; zone = ZONES[i]; wave = 0; waveT = 3;
++  zoneIdx = i; zone = ZONES[i]; wave = 0; waveT = 3; gateOpen = false; gateTxt = ''; lastT = 0; gateBeacon.visible = false;
+   clearActors(enemies); if (fromCheckpoint || i === 0) { clearActors(allies); zone.allies.forEach(([x, z], k) => { const a = spawnAlly(x, z, 0); a.userData.slot = k; }); }
+   zone.enemies.forEach(([x, z]) => mkEnemy(x, z));
+   setObjective(zone); notify(i === 2 ? 'HOLD THE GATE' : 'OBJECTIVE UPDATED', 2200);
+@@ -1547,10 +1684,12 @@
+   e.userData.dest = best ? new THREE.Vector3(best[0], 0, best[1]) : e.position.clone(); e.userData.state = 'move';
+ }
+ function bounds(p, prevZ) {
++  if (p.x < -250) { p.x = THREE.MathUtils.clamp(p.x, RIAD.x0, RIAD.x1); p.z = THREE.MathUtils.clamp(p.z, RIAD.z0, RIAD.vz); if (p.z > RIAD.z1 + 0.15) p.x = THREE.MathUtils.clamp(p.x, RX - 1.05, RX + 1.05); return; }
+   if (p.x > 250) { if (p.x > 320) { p.x = THREE.MathUtils.clamp(p.x, EROOF.x0 + 0.6, EROOF.x1 - 0.4); p.z = THREE.MathUtils.clamp(p.z, EROOF.z0 + 0.4, EROOF.z1 - 0.4); } else { p.x = THREE.MathUtils.clamp(p.x, ROOF4.x0, ROOF4.x1); p.z = THREE.MathUtils.clamp(p.z, ROOF4.z0, ROOF4.z1); } return; }
+   // souk / ruelle : couloir ; arche : passage étroit ; place : grande zone
+   if (p.z > -30) { p.x = THREE.MathUtils.clamp(p.x, -ALLEY + 0.35, ALLEY - 0.35); p.z = Math.min(p.z, 46); }
+   else if (p.z > -31.9) { if (Math.abs(p.x) > 1.35) { if (prevZ >= -30) p.z = -29.99; else p.z = -31.91; } }
++  else if (gateOpen && p.z < PLAZA.z1) { if (prevZ >= PLAZA.z1 && Math.abs(p.x) > 1.3) p.z = PLAZA.z1; else { p.x = THREE.MathUtils.clamp(p.x, -1.3, 1.3); p.z = Math.max(p.z, -88); } }
+   else { p.x = THREE.MathUtils.clamp(p.x, -PLAZA.x, PLAZA.x); p.z = Math.max(p.z, PLAZA.z1); if (p.z > -32.2 && Math.abs(p.x) > 1.35) p.z = -32.2; }
+ }
+ const losRay = new THREE.Raycaster();
+@@ -1643,7 +1782,7 @@
+ function endMission() { missionDone = true; const t = Math.round((performance.now() - stats.t0) / 1000); document.exitPointerLock?.();
+   endEl.innerHTML = `<div style="color:#e8c25a;font-size:24px;letter-spacing:6px">OPERATION MEDINA</div><div style="font-size:64px;font-weight:700;letter-spacing:3px">MISSION COMPLETE</div><div style="opacity:.8">THE KASBAH GATE IS HOLDING — THE OVERLOOK IS SECURED</div>
+   <div style="display:grid;grid-template-columns:auto auto;gap:6px 40px;margin-top:18px;background:rgba(0,0,0,.4);padding:16px 30px"><span>ENEMIES KILLED</span><b>${stats.kills}</b><span>ACCURACY</span><b>${stats.shots ? Math.round(100 * stats.hits / stats.shots) : 0}%</b><span>TIME</span><b>${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}</b></div>
+-  <div style="opacity:.6;margin-top:16px;font-size:16px">SOUK · COURTYARD · KASBAH GATE · ROOFTOPS</div><button onclick="location.reload()" style="font:inherit;font-size:24px;font-weight:700;padding:10px 40px;background:#e8c25a;border:0;margin-top:12px;cursor:pointer">REPLAY</button>`;
++  <div style="opacity:.6;margin-top:16px;font-size:16px">SOUK · COURTYARD · KASBAH GATE · RIAD · ROOFTOPS</div><button onclick="location.reload()" style="font:inherit;font-size:24px;font-weight:700;padding:10px 40px;background:#e8c25a;border:0;margin-top:12px;cursor:pointer">REPLAY</button>`;
+   endEl.style.display = 'flex'; document.getElementById('menu').style.zIndex = 5; }
+ // --- logique de zone (appelée chaque image) ---
+ function updateMission(dt) {
+@@ -1653,16 +1792,34 @@
+   if (zoneIdx === 0 && alive === 0) { notify('MARKET CLEAR', 1800); startZone(1); }
+   else if (zoneIdx === 1 && alive === 0 && player.pos.z < -33) { startZone(2); }
+   else if (zoneIdx === 3) updateZone4Mission(dt, alive);
++  else if (zoneIdx === 4) updateRiadMission(dt, alive);
++  else if (zoneIdx === 2 && gateOpen) { if (gateOpen === true && player.pos.z < -85.5) { gateOpen = 2; goRiad(); } }
+   else if (zoneIdx === 2 && wave < 99) {
+-    objective.copy(zone.defend).y = 1.5;
+     waveT -= dt;
++    // guidage : vague en cours + ennemis restants ; repère sur les derniers ennemis ; porte fermée signalée
++    const txt = alive === 0 ? `HOLD THE GATE — WAVE ${wave + 1} / 3 INCOMING` : `HOLD THE GATE — WAVE ${Math.max(wave, 1)} / 3 — ENEMIES LEFT: ${alive}`;
++    if (txt !== gateTxt) { gateTxt = txt; $('objective').innerHTML = '<b>OBJECTIVE:</b> ' + txt; }
++    if (alive > 0 && alive <= 2) lastT += dt; else lastT = 0;
++    const last = lastT > 8 ? enemies.find(e => !e.userData.dead) : null;
++    if (last) objective.set(last.position.x, 1.5, last.position.z); else objective.copy(zone.defend).y = 1.5;
++    if (lastT > 60) { enemies.forEach(e => { if (!e.userData.dead) { e.userData.dead = true; e.userData.hp = 0; } }); lastT = 0; } // ennemi coincé : on débloque
++    if (player.pos.z < -74 && closedT <= 0) { notify('THE GATE OPENS AFTER WAVE 3 / 3', 2500); closedT = 8; } closedT -= dt;
+     if (alive === 0 && waveT <= 0) {
+-      if (wave === 3) { notify('CHECKPOINT SECURED', 4000); wave = 99; setTimeout(goRooftops, 3800); return; }
++      if (wave === 3) { notify('GATE SECURED — ENTER THE KASBAH', 4000); wave = 99; gateOpen = true; gateBeacon.visible = true; objective.set(0, 1.5, -86); $('objective').innerHTML = '<b>OBJECTIVE:</b> ENTER THE KASBAH — GO THROUGH THE GATE'; return; }
+       wave++; waveT = 6; notify(`WAVE ${wave} / 3 — ENEMIES AT THE GATE`, 2200);
+       const n = 3 + wave * 2; for (let k = 0; k < n; k++) { const side = k % 3; const x = side === 0 ? rr(-1.2, 1.2) : side === 1 ? rr(-20, -18) : rr(18, 20); const z = side === 0 ? -84 - k : rr(-77, -79); const e = mkEnemy(x, z, side !== 0 && rnd() < 0.6); }
+     }
+   }
+ }
++function updateRiadMission(dt, alive) {
++  waveT -= dt; if (alive > 0 || waveT > 0 || wave >= 99) return;
++  if (wave === 1) { notify('RIAD SECURED', 3500); wave = 99; setTimeout(goRooftops, 3200); return; }
++  wave = 1; waveT = 5; notify('WAVE 1 / 1 — ENEMY REINFORCEMENTS', 2200);
++  const doors = [[RX, RZ - 12.2], [RX - 10.3, RZ + 5.2], [RX + 10.3, RZ - 5.2]]; for (let k = 0; k < 6; k++) { const [x, z] = doors[k % 3]; mkEnemy(x + rr(-0.5, 0.5), z + rr(-0.4, 0.4), rnd() < 0.5); }
++}
++function goRiad() { if (missionDone) return; fadeEl.textContent = '17:30 — THE RIAD'; fadeEl.style.opacity = 1;
++  setTimeout(() => { const [x, z, yaw] = ZONES[4].cp; player.pos.set(x, 0, z); player.vel.set(0, 0, 0); player.yaw = yaw; player.pitch = 0; player.reserve = Math.max(player.reserve, 120); player.grenades = Math.max(player.grenades, 1); hud(); startZone(4, true); zoneLight(0); }, 900);
++  setTimeout(() => { fadeEl.style.opacity = 0; }, 2600); }
+ function updateZone4Mission(dt, alive) {
+   waveT -= dt; if (alive > 0 || waveT > 0) return;
+   if (wave === 2) { notify('OVERLOOK SECURED', 4000); missionDone = true; setTimeout(endMission, 3500); return; }
+@@ -1681,6 +1838,7 @@
+ function zoneLight(dt) {
+   if (zoneIdx === 3) { const a = ZONES[3]; sunOff.set(...a.sun); sun.color.setHex(a.sunCol); scene.fog.color.setHex(a.fog); scene.fog.density = a.fogD; finalMat.uniforms.exposure.value = a.expo; finalMat.uniforms.sat.value = a.sat ?? 0.86; applySky(SKY_DUSK); return; }
+   applySky(SKY_DAY);
++  if (zoneIdx === 4) return; // riad : lumière fixe (posée par setObjective)
+   const z = player.pos.z; let a, b, k;
+   if (z > -18) { a = ZONES[0]; b = ZONES[1]; k = THREE.MathUtils.smoothstep(-z, -9, -4); } else { a = ZONES[1]; b = ZONES[2]; k = THREE.MathUtils.smoothstep(-z, 29, 36); }
+   sunOff.set(...a.sun).lerp(sunA.set(...b.sun), k); colA.setHex(a.sunCol); colB.setHex(b.sunCol); sun.color.copy(colA.lerp(colB, k));
+@@ -1692,6 +1850,7 @@
+   const z = SHOTZ || 2; startZone(z - 1, true);
+   if (z === 1) { player.pos.set(0.55, 0, 31.5); player.yaw = 0.06; player.pitch = 0.05; clearActors(allies); spawnAlly(-1.7, 25.0, 0.1); poseKneel(spawnAlly(-0.1, 23.3, 0.05), true); }
+   if (z === 2) { player.pos.set(0.3, 0, 3); player.yaw = 0.1; player.pitch = 0.02; clearActors(allies); spawnAlly(-2.0, -6.2, 0.15); spawnAlly(-0.6, -9.8, 0.05); }
++  if (z === 5) { player.pos.set(RX + 0.4, 0, RZ + 11.6); player.yaw = 0.05; player.pitch = 0.04; clearActors(allies); spawnAlly(RX - 1.8, RZ + 8.4, 0.1); poseKneel(spawnAlly(RX + 1.6, RZ + 6.8, 0), true); }
+   if (z === 4) { player.pos.set(300.6, 0, -1.0); player.yaw = -1.2; player.pitch = 0.0; clearActors(allies); spawnAlly(302.9, 0.4, 0); spawnAlly(302.7, 3.6, 0); }
+   if (z === 3) { player.pos.set(1.5, 0, -45); player.yaw = 0.02; player.pitch = 0.05; clearActors(allies); poseKneel(spawnAlly(-2.6, -49.4, 0), true); poseKneel(spawnAlly(-6.4, -59.8, 0.3), true); for (const [x, zz] of [[0.6, -74], [-1, -77], [7.5, -68.3]]) mkEnemy(x, zz); notify('CHECKPOINT SECURED', 60000); }
+   zoneLight(0); for (const a of allies) { a.userData.kneel = a.userData.kneel || false; walkAnim(a, false, 0); }
+@@ -1758,6 +1917,7 @@
+ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); postResize(); });
+ postResize();
+ hud(); equip(0);
+-if (SHOT) { document.getElementById('menu').style.display = 'none'; shotSetup(); } else { player.pos.set(0.3, 0, 42); player.yaw = 0; player.pitch = 0; startZone(0, true); zoneLight(0); }
++if (SHOT) { document.getElementById('menu').style.display = 'none'; shotSetup(); } else { const ST = +(new URLSearchParams(location.search).get('start') || 0); const zi = (ST >= 1 && ST <= ZONES.length) ? ST - 1 : 0; const [x0, z0, y0] = zi ? ZONES[zi].cp : [0.3, 42, 0]; player.pos.set(x0, 0, z0); player.yaw = y0; player.pitch = 0; startZone(zi, true); zoneLight(0); }
++window.__medina = { player, enemies, startZone, get zoneIdx() { return zoneIdx; }, get gateOpen() { return gateOpen; }, get wave() { return wave; }, set wave(v) { wave = v; }, set waveT(v) { waveT = v; } };
+ frame();
+ window.__ready = true;
