@@ -100,10 +100,22 @@ Dates = horloge du bac à sable (13/12/2026), non vérifiée par rapport à la d
   3. Module inséré par `document.write` (pour retarder l'événement `load`) : capture à « PATCHS OK @2396ms », jeu pas encore exécuté.
   4. **Visionneuse v3 synchrone** (`tools/viewer_sync.html`) : XHR synchrones, three.js + jeu assemblés en script classique (même logique que `bundle.py`), 40 images rendues avant la fin du script. **Marche dans le bac à sable** (Playwright : `load` à 4,9 s, `SHOT_OK`, image correcte) mais dans Browserbase : « Runtime.evaluate a expiré » (page bloquée trop longtemps pour l'outil).
 - **Conclusion provisoire** : l'outil exige une page qui reste réactive ET une capture faite après le rendu ; il capture tout de suite sans `wait_for_text`, et `wait_for_text` expire si la page est bloquée longtemps. Durée exacte du délai de l'outil : inconnue.
-- **Pistes suivantes** : (a) visionneuse asynchrone + `wait_for_text`, en découpant le chargement (instructions de premier niveau séparées par `await` — liste obtenue avec TypeScript, `tl.js`) pour qu'aucune tâche ne dépasse ~200 ms ; (b) **voie de secours, désormais rapide** : capture faite dans le bac à sable (≈ 5 s par vue grâce à v12c), réduite en JPEG et intégrée en base64 dans une page montrée au navigateur.
+
+## 20/12/2026 — Visionneuse v4 (iframe d'un autre site) + délai de l'outil mesuré
+- **Idée** : faire tourner le jeu dans un `<iframe>` servi par un **autre site** (`raw.githack.com`) ; avec l'isolation des sites de Chrome, l'iframe tourne dans un autre processus, donc la page parente reste réactive pendant le chargement du jeu.
+- **Ajouté** : `tools/viewer_frame.html` (le cadre : paramètres `?cdn=…&z=…&gp=…&hp=…&n=…`, téléchargements asynchrones, patches appliqués en JS, statut envoyé au parent par `postMessage`) et `tools/viewer_parent.html` (grille de cadres, écrit `SHOT_FIN` quand tous ont fini). Commits 1c1311c et 4cb0418.
+- **Vérifié dans le bac à sable** (Playwright, serveur local, parent `localhost` / cadres `127.0.0.1`, **isolation des sites forcée** `--site-per-process` car Playwright la désactive par défaut) : la page parente reste réactive (retard ≤ 44 ms) pendant que 4 zones se construisent ; les 4 zones (7, 4, 5, 6) atteignent `SHOT_OK` (zone 4 en 6,8 s ; les autres 108-259 s car 4 rendus logiciels se partagent le CPU). Sans `--site-per-process`, la page parente est bloquée 8 s par un calcul de 8 s dans l'iframe (même processus).
+- **Navigateur de vérification (4 captures)** :
+  1. Grille de 4 zones (cadres sur raw.githack.com, branche `v12`) + `wait_for_text "SHOT_FIN"` : « Runtime.evaluate a expiré ».
+  2. Page sans jeu, minuteur qui écrit `SHOT_FIN` à **25 s** : « La page n'a pas pu être examinée ».
+  3. Même page, `SHOT_FIN` à **10 s** : **capture réussie**. → l'attente maximale de `wait_for_text` est **entre 10 et 25 s**.
+  4. Une seule zone (4) en iframe, `SHOT_FIN` forcé à 14 s : « Runtime.evaluate a expiré » → la page parente a été bloquée.
+- **Hypothèse (non prouvée)** : le navigateur de vérification n'isole pas les iframes d'un autre site dans un processus séparé (comme Playwright par défaut), donc le jeu bloque aussi la page parente. Non vérifié : que l'iframe githack se soit bien chargée.
+- **Contraintes connues pour la suite** : capture faite au plus ≈ 10 s après l'ouverture (entre 10 et 25 s), page jamais bloquée plus de quelques secondes d'affilée (seuil exact inconnu).
 
 ## Prochaine étape
-1. Rendre la boucle visuelle autonome (pistes (a) puis (b) ci-dessus), puis capturer les 10 zones et les faire noter par le critique.
-2. William (en parallèle, facultatif) : capture des nouvelles zones (`?start=4` … `?start=9`) + i/s.
-3. Corriger les nouvelles zones, puis souk et ruelle (murs moins « en blocs », sol, toiles, poussière).
-4. Fusionner `v11` puis `v12` dans `main` après validation.
+1. Boucle visuelle, piste (a) : charger le jeu **par petits morceaux** dans la page elle-même (rendre la main au navigateur entre les instructions de premier niveau de `game.js`), ne construire que la zone demandée, viser `SHOT_FIN` en < 10 s. Mesurer d'abord dans le bac à sable la plus longue tâche bloquante.
+2. Sinon piste (b) : capture dans le bac à sable, JPEG ≈ 480 px en base64 dans la page envoyée au navigateur, puis critique.
+3. Ensuite : capturer et faire noter les 10 zones ; corriger les nouvelles zones, puis souk et ruelle.
+4. William (facultatif) : captures `?start=4` … `?start=9` + i/s.
+5. Fusionner `v11` puis `v12` dans `main` après validation.
