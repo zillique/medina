@@ -1,0 +1,288 @@
+--- a/src/game.js
++++ b/src/game.js
+@@ -1462,2 +1462,8 @@
+ const dm4 = new THREE.Object3D();
++// v13 — MONDE CONTINU : toutes les zones se suivent vers le nord, reliées par des ruelles (plus d'écran noir)
++const WORLD_MAIN = world;
++const LAY = (() => { let z = -86; const L = { gaps: [] }; const put = (k, s, n, gap) => { const zN = z; z -= gap; L.gaps.push({ k, zN, zS: z }); const c = z - s; L[k] = c; L[k + 'S'] = z; z = c - n; L[k + 'N'] = z; };
++  put('tan', 13.8, 13.8, 17); put('fon', 11.0, 11.0, 12); put('med', 13.8, 13.8, 12); put('riad', 18.55, 13.8, 18); put('gar', 21.2, 21.2, 14); put('ram', 31, 36.7, 14);
++  L.zb = z - 4; L.roofX0 = 40.4; L.DX = L.roofX0 - 290.4; L.DZ = L.zb + 1; return L; })();
++const ROOFG = new THREE.Group(); ROOFG.position.set(LAY.DX, 0, LAY.DZ); scene.add(ROOFG); ROOFG.updateMatrixWorld(true); world = ROOFG; const ROOF_F0 = footprints.length;
+ const X4 = 300, ROOF4 = { x0: 290.4, x1: 303.6, z0: -7.5, z1: 7.5 }, EROOF = { x0: 329, x1: 350, z0: -14, z1: 18 };
+@@ -1540,5 +1546,5 @@
+   for (const [x, z, n] of [[378, -26, 22], [366, 2, 14], [520, -60, 18]]) for (let i = 0; i < n; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, color: i < n * 0.6 ? 0x2a2522 : 0x5a5048, transparent: true, opacity: 0.55, depthWrite: false }));
+-    const b = { x, z, y0: GY + 4 }; s.userData = { b, t: i / n }; scene.add(s); z4.smokes.push(s); }
+-  for (const [x, z] of [[378, -26], [366, 2]]) { const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, color: 0xff7a20, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); f.position.set(x, GY + 5, z); f.scale.setScalar(4); scene.add(f); z4.fires.push(f);
+-    const l = new THREE.PointLight(0xff8030, 30, 30, 2); l.position.set(x, GY + 6, z); scene.add(l); }
++    const b = { x, z, y0: GY + 4 }; s.userData = { b, t: i / n }; world.add(s); z4.smokes.push(s); }
++  for (const [x, z] of [[378, -26], [366, 2]]) { const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, color: 0xff7a20, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); f.position.set(x, GY + 5, z); f.scale.setScalar(4); world.add(f); z4.fires.push(f);
++    const l = new THREE.PointLight(0xff8030, 30, 30, 2); l.position.set(x, GY + 6, z); world.add(l); }
+   // drone ennemi (quadrirotor)
+@@ -1548,4 +1554,6 @@
+     const cam = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2020 })); cam.position.set(0, -0.12, 0); g.add(cam);
+-    g.scale.setScalar(1.6); scene.add(g); z4.drone = g; }
++    g.scale.setScalar(1.6); world.add(g); z4.drone = g; }
+ }
++world = WORLD_MAIN; for (let k = ROOF_F0; k < footprints.length; k++) { footprints[k].x += LAY.DX; footprints[k].z += LAY.DZ; }
++for (const R of [ROOF4, EROOF]) { R.x0 += LAY.DX; R.x1 += LAY.DX; R.z0 += LAY.DZ; R.z1 += LAY.DZ; }
+ function updateZone4(dt, now) {
+@@ -1646,3 +1654,3 @@
+ // =====================================================================
+-const RX = -300, RZ = 0; // centre du patio
++const RIADG = new THREE.Group(); scene.add(RIADG); world = RIADG; const RX = 0, RZ = LAY.riad; // centre du patio
+ const RIAD = { x0: RX - 10.55, x1: RX + 10.55, z0: RZ - 12.55, z1: RZ + 12.55, vz: RZ + 17.2 };
+@@ -1748,3 +1756,3 @@
+   ow(0.6, 2 * WZ, RX - WX - 0.3, RZ); ow(0.6, 2 * WZ, RX + WX + 0.3, RZ);
+-  ow(2 * WX + 1.2, 0.6, RX, RZ - WZ - 0.3);
++  { const sw = (2 * WX + 1.2 - 2.4) / 2; ow(sw, 0.6, RX - 1.2 - sw / 2, RZ - WZ - 0.3); ow(sw, 0.6, RX + 1.2 + sw / 2, RZ - WZ - 0.3); box(2.4, top + 1.2 - 3.4, 0.6, MR.wall, RX, 3.4 + (top + 1.2 - 3.4) / 2, RZ - WZ - 0.3, { uv: 4, noContact: true }); } // v13 : porte nord ouverte
+   ow(WX - 1.1 + 0.6, 0.6, RX - (WX + 1.1) / 2 - 0.3, RZ + WZ + 0.3); ow(WX - 1.1 + 0.6, 0.6, RX + (WX + 1.1) / 2 + 0.3, RZ + WZ + 0.3);
+@@ -1798,3 +1806,3 @@
+ // =====================================================================
+-const WORLD0 = world; const ISL = [];
++world = WORLD_MAIN; const WORLD0 = world; const ISL = [];
+ function islBegin(name, cx, cz, hw, hd) { const g = new THREE.Group(); g.visible = false; scene.add(g); world = g; const I = { name, cx, cz, x0: cx - hw, x1: cx + hw, z0: cz - hd, z1: cz + hd, g, s0: solid.length }; ISL.push(I); return I; }
+@@ -1828,3 +1836,3 @@
+ function islFloor(I, mat, s, pad = 0) { const w = I.x1 - I.x0 + 2 * pad, d = I.z1 - I.z0 + 2 * pad; const g = new THREE.PlaneGeometry(w, d); g.rotateX(-Math.PI / 2); worldUV(g, s); const m = new THREE.Mesh(g, mat); m.position.set(I.cx, 0.002, I.cz); add(m, { shadow: false }); return m; }
+-function outerGround(I, mat = M.dirt) { const g = new THREE.Mesh(new THREE.PlaneGeometry(320, 320), mat); g.rotation.x = -Math.PI / 2; g.position.set(I.cx, -0.03, I.cz); add(g, { hit: false, shadow: false }); }
++function outerGround(I, mat = M.dirt) { const g = new THREE.Mesh(new THREE.PlaneGeometry(I.x1 - I.x0 + 50, I.z1 - I.z0 + 24), mat); g.rotation.x = -Math.PI / 2; g.position.set(I.cx, -0.03 - 0.008 * ISL.length, I.cz); add(g, { hit: false, shadow: false }); }
+ // mur d'enceinte avec ouverture au sud (entrée) et au nord (sortie)
+@@ -1849,4 +1857,4 @@
+   for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + rr(-0.08, 0.08), k = rr(dmin, dmax); const x = I.cx + Math.cos(a) * (hw + k), z = I.cz + Math.sin(a) * (hd + k); const h = rr(hmin, hmax), w = rr(4, 8), d = rr(4, 8);
+-    box(w, h, d, [M.plaster, M.plaster2, M.plasterL][i % 3], x, h / 2, z, { uv: 4, hit: false, noContact: true, ry: rr(-0.2, 0.2) });
+-    if (rnd() < 0.5) box(w * 0.3, 1.2, 0.08, M.hole, x, h - 2.5, z + (z < I.cz ? d / 2 + 0.05 : -d / 2 - 0.05), { hit: false, shadow: false }); }
++    const ry = rr(-0.2, 0.2), keep = Math.abs(z - I.cz) <= hd + 1; if (keep) box(w, h, d, [M.plaster, M.plaster2, M.plasterL][i % 3], x, h / 2, z, { uv: 4, hit: false, noContact: true, ry });
++    if (rnd() < 0.5 && keep) box(w * 0.3, 1.2, 0.08, M.hole, x, h - 2.5, z + (z < I.cz ? d / 2 + 0.05 : -d / 2 - 0.05), { hit: false, shadow: false }); }
+ }
+@@ -1896,3 +1904,3 @@
+ (function buildTanneries() {
+-  const I = islBegin('tanneries', 0, 400, 14, 13); const { cx, cz } = I; outerGround(I); islFloor(I, IM.cob, 3, 1);
++  const I = islBegin('tanneries', 0, LAY.tan, 14, 13); const { cx, cz } = I; outerGround(I); islFloor(I, IM.cob, 3, 1);
+   shell(I, 11, M.plaster2); skyline(I, 22, 9, 17);
+@@ -1927,3 +1935,3 @@
+ (function buildFondouk() {
+-  const GX = 7.6, GZ = 7.6, WX = 10.4, WZ = 10.4; const I = islBegin('fondouk', 0, 700, WX - 0.35, WZ - 0.35); const { cx, cz } = I; outerGround(I); islFloor(I, IM.dirt, 5, 1);
++  const GX = 7.6, GZ = 7.6, WX = 10.4, WZ = 10.4; const I = islBegin('fondouk', 0, LAY.fon, WX - 0.35, WZ - 0.35); const { cx, cz } = I; outerGround(I); islFloor(I, IM.dirt, 5, 1);
+   court(I, GX, GZ, WX, WZ, 5, 5, M.plaster); skyline(I, 18, 11, 16, 4, 10);
+@@ -1952,3 +1960,3 @@
+ (function buildMedersa() {
+-  const GX = 5.6, GZ = 10.4, WX = 8.2, WZ = 13.2; const I = islBegin('medersa', 0, 1000, WX - 0.35, WZ - 0.35); const { cx, cz } = I; outerGround(I); islFloor(I, IM.marble, 3, 1);
++  const GX = 5.6, GZ = 10.4, WX = 8.2, WZ = 13.2; const I = islBegin('medersa', 0, LAY.med, WX - 0.35, WZ - 0.35); const { cx, cz } = I; outerGround(I); islFloor(I, IM.marble, 3, 1);
+   court(I, GX, GZ, WX, WZ, 3, 7, MR.wall); skyline(I, 16, 12, 18, 4, 10);
+@@ -1973,3 +1981,3 @@
+ (function buildGardens() {
+-  const I = islBegin('gardens', 0, 1300, 24, 20); const { cx, cz } = I; outerGround(I); islFloor(I, IM.dirt, 5, 1);
++  const I = islBegin('gardens', 0, LAY.gar, 24, 20); const { cx, cz } = I; outerGround(I); islFloor(I, IM.dirt, 5, 1);
+   for (const x of [-11.5, 11.5]) box(2.4, 0.03, 40, IM.bej, cx + x, 0.012, cz, { hit: false, shadow: false }); box(48, 0.03, 2.4, IM.bej, cx, 0.012, cz + 12, { hit: false, shadow: false });
+@@ -1996,3 +2004,2 @@
+   const EX = -18; box(2.6, 3.3, 0.06, M.hole, cx + EX, 1.65, I.z0 - 0.7, { hit: false, shadow: false }); portal(cx + EX, 0, I.z0 + 0.02, 0, 0.95); box(2.8, 3.4, 1.4, M.hole, cx + EX, 1.7, I.z0 - 0.55, { hit: false, shadow: false });
+-  beacon(cx + EX, I.z0 + 0.6);
+   islEnd(I, { id: 9, name: 'CROSS THE AGDAL GARDENS', time: '17:55 — THE AGDAL GARDENS', done: 'GARDENS CLEARED', exit: [EX, I.z0 - cz + 0.9], cp: [0, 18.0, 0],
+@@ -2005,3 +2012,3 @@
+ (function buildRamparts() {
+-  const I = islBegin('ramparts', 0, 1600, 3.4, 31); const { cx, cz } = I; islFloor(I, IM.cob, 3, 0.3);
++  const I = islBegin('ramparts', 0, LAY.ram, 3.4, 31); const { cx, cz } = I; islFloor(I, IM.cob, 3, 0.3);
+   // parapet côté mer (ouest) avec créneaux, et parapet côté ville (est)
+@@ -2025,3 +2032,3 @@
+   // tour d'angle au nord (sortie)
+-  const NZ = I.z0 - 3; box(12, 11, 5, M.plaster2, cx, 5.5 - 1, NZ - 0.2, { uv: 4, noContact: true }); box(2.4, 3.4, 0.06, M.hole, cx, 1.7, NZ + 2.33, { hit: false, shadow: false }); portal(cx, 0, NZ + 2.33, 0, 1.0);
++  const NZ = I.z0 - 3; box(4.8, 11, 5, M.plaster2, cx - 3.6, 4.5, NZ - 0.2, { uv: 4, noContact: true }); box(4.8, 11, 5, M.plaster2, cx + 3.6, 4.5, NZ - 0.2, { uv: 4, noContact: true }); box(2.4, 6.6, 5, M.plaster2, cx, 6.7, NZ - 0.2, { uv: 4, noContact: true }); portal(cx, 0, NZ + 2.33, 0, 1.0); // v13 : tour percée
+   merlons(cx - 6, NZ + 2.3, cx + 6, NZ + 2.3, 10, M.plaster2);
+@@ -2041,2 +2048,99 @@
+ const UP = new THREE.Vector3(0, 1, 0);
++// =====================================================================
++// v13 — MONDE CONTINU : nettoyage des décors gênants, ruelles de liaison, passerelle vers les toits
++// =====================================================================
++const CORR = new THREE.Group(); scene.add(CORR); const LANT = new THREE.MeshBasicMaterial({ color: 0xffc070 });
++const _bb = new THREE.Box3(), _bv = new THREE.Vector3(), _bm = new THREE.Matrix4(), CARVED = [];
++function dropMesh(o) { o.parent && o.parent.remove(o); let k = solid.indexOf(o); if (k >= 0) solid.splice(k, 1); for (const I of ISL) { k = I.solids.indexOf(o); if (k >= 0) I.solids.splice(k, 1); } }
++function groupsAll() { return [WORLD_MAIN, RIADG, ROOFG, ...ISL.map(I => I.g)]; }
++// retire tout ce qui encombre un volume (meshes, instances, colliders)
++function carve(x0, x1, z0, z1, y0 = 0.3, y1 = 3.0, force = false) {
++  const V = new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)), del = [];
++  for (const G of groupsAll()) { G.updateMatrixWorld(true); G.traverse(o => {
++    if (o.isInstancedMesh) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); let hit = 0;
++      for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, _bm); _bb.copy(o.geometry.boundingBox).applyMatrix4(_bm).applyMatrix4(o.matrixWorld); if (_bb.intersectsBox(V)) { _bm.makeScale(0, 0, 0); o.setMatrixAt(i, _bm); hit++; } }
++      if (hit) { o.instanceMatrix.needsUpdate = true; o.computeBoundingSphere && (o.boundingSphere = null); CARVED.push('inst x' + hit); } return; }
++    if (!(o.isMesh || o.isSprite)) return; _bb.setFromObject(o); if (_bb.isEmpty() || !_bb.intersectsBox(V)) return;
++    _bb.getSize(_bv); const big = Math.max(_bv.x, _bv.z); if (big > 30 || (!force && big > 4 && Math.min(_bv.x, _bv.z) >= 0.25)) { CARVED.push('KEEP ' + [_bb.min.x, _bb.max.x, _bb.min.z, _bb.max.z].map(v => v.toFixed(1)).join(',')); return; }
++    del.push(o); CARVED.push([_bb.min.x, _bb.max.x, _bb.min.z, _bb.max.z].map(v => v.toFixed(1)).join(','));
++  }); }
++  for (const o of del) dropMesh(o);
++  for (let i = colliders.length - 1; i >= 0; i--) if (colliders[i].intersectsBox(V)) colliders.splice(i, 1);
++}
++// retire des décors entiers (selon leur position)
++function cull(G, pred) { const del = []; G.updateMatrixWorld(true); G.traverse(o => { if (!(o.isMesh || o.isInstancedMesh || o.isSprite) || o === G) return; _bb.setFromObject(o); if (_bb.isEmpty()) return; if (pred(_bb)) del.push(o); });
++  for (const o of del) { _bb.setFromObject(o); for (let i = colliders.length - 1; i >= 0; i--) if (_bb.containsBox(colliders[i])) colliders.splice(i, 1); dropMesh(o); } return del.length; }
++const CULLED = {
++  kasbah: cull(WORLD_MAIN, b => { const cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2; return cz < -87.5 && Math.abs(cx) < 45 && b.max.x - b.min.x < 60 && b.max.z - b.min.z < 60; }),
++  rampCity: (() => { const I = ISL.find(J => J.name === 'ramparts'); return cull(I.g, b => (b.min.x + b.max.x) / 2 > I.cx + 8); })(),
++};
++// décors lointains (montagnes, mer) : affichés seulement dans leur zone et la précédente
++for (const I of ISL) { I.bd = []; I.g.updateMatrixWorld(true); I.g.traverse(o => { if (!(o.isMesh || o.isInstancedMesh)) return; _bb.setFromObject(o); if (_bb.isEmpty()) return; _bb.getSize(_bv); if (Math.max(_bv.x, _bv.z) > 80) I.bd.push(o); }); }
++// volumes à dégager : ruelles, tour des remparts, passerelle
++for (const g of LAY.gaps) carve(-0.9, 0.9, g.zS - 1.6, g.zN + 1.6);
++const RAMP_Z0 = LAY.ram - 31;
++carve(-0.9, 0.9, LAY.zb - 1.05, RAMP_Z0 + 1.2); carve(-0.9, LAY.roofX0 + 1.6, LAY.zb - 1.05, LAY.zb + 1.05, 0.15, 3.0, true);
++// --- ruelles de liaison (sol pavé, hauts murs, arcs, quelques détails) ---
++function lane(zN, zS, k) {
++  world = CORR; const L = zN - zS, zc = (zN + zS) / 2, H = 7 + (k % 3) * 1.2;
++  const fg = new THREE.PlaneGeometry(2.9, L + 0.8); fg.rotateX(-Math.PI / 2); worldUV(fg, 3); const f = new THREE.Mesh(fg, IM.cob); f.position.set(0, 0.012, zc); add(f, { shadow: false });
++  const wm = [M.plaster, M.plaster2, M.plasterL][k % 3];
++  for (const sx of [-1, 1]) { box(0.6, H, L, wm, sx * 1.6, H / 2, zc, { uv: 4, noContact: true }); box(0.64, 0.9, L, M.plaster2, sx * 1.6, 0.45, zc, { uv: 4, noContact: true });
++    for (let z = zS + 2.5; z < zN - 2; z += rr(3.5, 5.5)) { if (rnd() < 0.55) box(0.06, rr(0.6, 1.1), rr(0.5, 0.9), M.hole, sx * 1.28, rr(3.6, H - 1.2), z, { hit: false, shadow: false }); } }
++  for (let z = zS + 3; z < zN - 2.5; z += rr(4.5, 6.5)) { box(2.6, 0.5, 0.45, wm, 0, rr(3.8, 4.6), z, { uv: 4, noContact: true }); }
++  if (L > 9) { box(0.04, 0.5, 0.04, M.metal, 0, 3.75, zc, { hit: false, shadow: false }); box(0.22, 0.3, 0.22, LANT, 0, 3.35, zc, { hit: false, shadow: false }); }
++  world = WORLD_MAIN;
++}
++LAY.gaps.forEach((g, k) => lane(g.zN + 0.4, g.zS - 0.4, k));
++// --- passerelle : tour des remparts -> toits (en hauteur, au-dessus des rues) ---
++function bridge() {
++  world = CORR; const zA = RAMP_Z0 - 0.3, zB = LAY.zb + 1.3, xE = LAY.roofX0 + 0.6, zb = LAY.zb;
++  const floor = (x0, x1, z0, z1) => { const fg = new THREE.PlaneGeometry(x1 - x0, z1 - z0); fg.rotateX(-Math.PI / 2); worldUV(fg, 3); const f = new THREE.Mesh(fg, IM.cob); f.position.set((x0 + x1) / 2, 0.012, (z0 + z1) / 2); add(f, { shadow: false });
++    box(x1 - x0, 0.5, z1 - z0, M.plaster2, (x0 + x1) / 2, -0.26, (z0 + z1) / 2, { uv: 4, noContact: true }); };
++  floor(-1.3, 1.3, zB, zA); floor(-1.3, xE, zb - 1.3, zb + 1.3);
++  const parX = (x, z0, z1) => box(0.3, 1.05, Math.abs(z1 - z0), M.plaster2, x, 0.52, (z0 + z1) / 2, { uv: 4, noContact: true });
++  const parZ = (z, x0, x1) => box(Math.abs(x1 - x0), 1.05, 0.3, M.plaster2, (x0 + x1) / 2, 0.52, z, { uv: 4, noContact: true });
++  parX(-1.15, zB, zA); parX(1.15, zB, zA); parX(-1.15, zb - 1.3, zb + 1.3); parZ(zb - 1.15, -1.3, xE - 0.5); parZ(zb + 1.15, 1.3, xE - 0.5);
++  const pil = (x, z) => box(1.3, 9.5, 1.3, M.plaster2, x, -0.5 - 4.75, z, { uv: 4, noContact: true });
++  for (let z = zA - 2; z > zB; z -= 9) pil(0, z); pil(0, zb); for (let x = 9; x < xE - 3; x += 9) pil(x, zb);
++  // lanternes (sans lumière dynamique : coût GPU)
++  for (let x = 6; x < xE - 3; x += 12) { box(0.08, 1.6, 0.08, M.metal, x, 1.85, zb - 1.15, { hit: false, shadow: false }); box(0.2, 0.28, 0.2, LANT, x, 2.75, zb - 1.15, { hit: false, shadow: false }); }
++  world = WORLD_MAIN;
++}
++bridge();
++// --- rectangles jouables (au-delà de la porte de la kasbah) ---
++const RECTS = [];
++const RIADI = { x0: RIAD.x0, x1: RIAD.x1, z0: RIAD.z0, z1: RIAD.z1 };
++for (const g of LAY.gaps) RECTS.push({ x0: -0.95, x1: 0.95, z0: g.zS - 2.6, z1: g.zN + 2.6 });
++for (const I of ISL) RECTS.push({ x0: I.x0, x1: I.x1, z0: I.z0, z1: I.z1 });
++RECTS.push(RIADI, { x0: RX - 1.05, x1: RX + 1.05, z0: RIAD.z1 - 0.5, z1: LAY.riadS + 0.6 });
++RECTS.push({ x0: -0.95, x1: 0.95, z0: LAY.zb - 0.95, z1: RAMP_Z0 + 1.5 }, { x0: -0.95, x1: LAY.roofX0 + 1.2, z0: LAY.zb - 0.95, z1: LAY.zb + 0.95 });
++RECTS.push({ x0: ROOF4.x0, x1: ROOF4.x1, z0: ROOF4.z0, z1: ROOF4.z1 }, { x0: EROOF.x0 + 0.6, x1: EROOF.x1 - 0.4, z0: EROOF.z0 + 0.4, z1: EROOF.z1 - 0.4 });
++function rectClamp(p) { let bx = p.x, bz = p.z, bd = 1e9; for (const r of RECTS) { const x = Math.min(Math.max(p.x, r.x0), r.x1), z = Math.min(Math.max(p.z, r.z0), r.z1), d = (x - p.x) ** 2 + (z - p.z) ** 2; if (d === 0) return; if (d < bd) { bd = d; bx = x; bz = z; } } p.x = bx; p.z = bz; }
++// entrée (face sud) et sortie (face nord) de chaque zone, par indice de ZONES
++const SEAM = { 2: [null, -86], 5: [LAY.tanS, LAY.tanN], 6: [LAY.fonS, LAY.fonN], 7: [LAY.medS, LAY.medN], 4: [LAY.riadS, LAY.riadN], 8: [LAY.garS, LAY.garN], 9: [LAY.ramS, LAY.ramN] };
++const PRE = new Set();
++let BASE_SOLID = null;
++function updateVis() {
++  if (!BASE_SOLID) BASE_SOLID = solid.filter(m => !ISL.some(I => I.solids.includes(m)));
++  const k = ORDER.indexOf(zoneIdx); solid.length = 0; solid.push(...BASE_SOLID);
++  for (const I of ISL) { const zi = ZONES.findIndex(z => z.isl === I), d = ORDER.indexOf(zi) - k; I.g.visible = d >= -1 && d <= 1; for (const m of I.bd) m.visible = d === 0 || d === 1; if (I.g.visible) solid.push(...I.solids); }
++  WORLD_MAIN.visible = k <= 3; RIADG.visible = k >= 5 && k <= 7; ROOFG.visible = k >= 8;
++}
++function spawnFor(i) { const zc = ZONES[i]; zc.enemies.forEach(([x, z]) => mkEnemy(x, z, false, zc)); }
++function entered(i) { const p = player.pos; if (i === 3) return p.x > LAY.roofX0 - 0.8 && p.z < LAY.zb + 3; return SEAM[i] && p.z < SEAM[i][0] - 0.8 && Math.abs(p.x) < 40; }
++function enterZone(i) {
++  zoneIdx = i; zone = ZONES[i]; wave = 0; waveT = 3; zoneT = 0; gateOpen = false; gateTxt = ''; gateBeacon.visible = false;
++  for (let j = enemies.length - 1; j >= 0; j--) { const e = enemies[j]; if (e.userData.zi !== i) { scene.remove(e); enemies.splice(j, 1); } }
++  if (!PRE.has(i)) { PRE.add(i); spawnFor(i); }
++  player.reserve = Math.max(player.reserve, 120); player.grenades = Math.max(player.grenades, 1); hud();
++  updateVis(); setObjective(zone); notify(zone.time || zone.name, 2600);
++}
++function seamless() { // passage d'une zone à l'autre en marchant
++  const k = ORDER.indexOf(zoneIdx); if (k < 2 || k >= ORDER.length - 1) return false; const nx = ORDER[k + 1];
++  const ex = SEAM[zoneIdx] && SEAM[zoneIdx][1]; if (ex == null) return false;
++  if (!PRE.has(nx) && player.pos.z < ex + 5) { PRE.add(nx); spawnFor(nx); }
++  if (entered(nx)) { enterZone(nx); return true; }
++  return false;
++}
+ const ZONES = [
+@@ -2064,2 +2168,3 @@
+ ];
++{ const z3 = ZONES[3], S = ([x, z]) => [x + LAY.DX, z + LAY.DZ]; z3.obj.x += LAY.DX; z3.obj.z += LAY.DZ; z3.cp = [z3.cp[0] + LAY.DX, z3.cp[1] + LAY.DZ, z3.cp[2]]; for (const k of ['enemies', 'allies', 'covers', 'spawn']) if (z3[k]) z3[k] = z3[k].map(S); }
+ for (const I of ISL) { const c = I.cfg, L = ([x, z]) => [I.cx + x, I.cz + z]; ZONES.push({ ...c, isl: I, obj: new THREE.Vector3(I.cx + c.exit[0], 1.5, I.cz + c.exit[1]), exit: L(c.exit), cp: [I.cx + c.cp[0], I.cz + c.cp[1], c.cp[2]], enemies: c.enemies.map(L), allies: c.allies.map(L), covers: c.covers.map(L), spawn: c.spawn.map(L) }); }
+@@ -2075,3 +2180,2 @@
+   objective.copy(z.obj); $('objective').innerHTML = '<b>OBJECTIVE:</b> ' + z.name;
+-  sunOff.set(...z.sun); sun.color.setHex(z.sunCol); scene.fog.color.setHex(z.fog); scene.fog.density = z.fogD; finalMat.uniforms.exposure.value = z.expo; finalMat.uniforms.sat.value = z.sat ?? 0.86;
+ }
+@@ -2080,3 +2184,3 @@
+ function startZone(i, fromCheckpoint = false, keep = false) {
+-  zoneIdx = i; zone = ZONES[i]; wave = 0; waveT = 3; zoneT = 0; gateOpen = i === 2; gateTxt = ''; lastT = 0; gateBeacon.visible = i === 2; activateIsland(zone.isl || null);
++  zoneIdx = i; zone = ZONES[i]; wave = 0; waveT = 3; zoneT = 0; gateOpen = i === 2; gateTxt = ''; lastT = 0; gateBeacon.visible = i === 2; PRE.clear(); PRE.add(i); updateVis();
+   if (!keep) clearActors(enemies); if (fromCheckpoint || i === 0) { clearActors(allies); zone.allies.forEach(([x, z], k) => { const a = spawnAlly(x, z, 0); a.userData.slot = k; }); }
+@@ -2085,4 +2189,4 @@
+ }
+-function mkEnemy(x, z, flank = false) {
+-  const e = spawnEnemy(x, z); e.rotation.y = 0; Object.assign(e.userData, { hp: 100, state: 'move', dest: null, t: rr(0, 2), flank, los: false, losT: 0 });
++function mkEnemy(x, z, flank = false, zc = zone) {
++  const e = spawnEnemy(x, z); e.rotation.y = 0; Object.assign(e.userData, { hp: 100, state: 'move', dest: null, t: rr(0, 2), flank, los: false, losT: 0, zc, zi: ZONES.indexOf(zc) });
+   pickCover(e); return e;
+@@ -2090,3 +2194,3 @@
+ function pickCover(e) {
+-  const cs = zone.covers; let best = null, bd = 1e9;
++  const cs = (e.userData.zc || zone).covers; let best = null, bd = 1e9;
+   for (const c of cs) { const taken = enemies.some(o => o !== e && !o.userData.dead && o.userData.dest && Math.hypot(o.userData.dest.x - c[0], o.userData.dest.z - c[1]) < 0.8); if (taken) continue;
+@@ -2096,5 +2200,3 @@
+ function bounds(p, prevZ) {
+-  for (const I of ISL) if (p.x > I.x0 - 80 && p.x < I.x1 + 80 && p.z > I.z0 - 80 && p.z < I.z1 + 80) { p.x = THREE.MathUtils.clamp(p.x, I.x0, I.x1); p.z = THREE.MathUtils.clamp(p.z, I.z0, I.z1); return; }
+-  if (p.x < -250) { p.x = THREE.MathUtils.clamp(p.x, RIAD.x0, RIAD.x1); p.z = THREE.MathUtils.clamp(p.z, RIAD.z0, RIAD.vz); if (p.z > RIAD.z1 + 0.15) p.x = THREE.MathUtils.clamp(p.x, RX - 1.05, RX + 1.05); return; }
+-  if (p.x > 250) { if (p.x > 320) { p.x = THREE.MathUtils.clamp(p.x, EROOF.x0 + 0.6, EROOF.x1 - 0.4); p.z = THREE.MathUtils.clamp(p.z, EROOF.z0 + 0.4, EROOF.z1 - 0.4); } else { p.x = THREE.MathUtils.clamp(p.x, ROOF4.x0, ROOF4.x1); p.z = THREE.MathUtils.clamp(p.z, ROOF4.z0, ROOF4.z1); } return; }
++  if (p.z < -86.2 || Math.abs(p.x) > 60) { rectClamp(p); return; } // v13 : monde continu au-delà de la porte
+   // souk / ruelle : couloir ; arche : passage étroit ; place : grande zone
+@@ -2102,3 +2204,3 @@
+   else if (p.z > -31.9) { if (Math.abs(p.x) > 1.35) { if (prevZ >= -30) p.z = -29.99; else p.z = -31.91; } }
+-  else if (gateOpen && p.z < PLAZA.z1) { if (prevZ >= PLAZA.z1 && Math.abs(p.x) > 1.3) p.z = PLAZA.z1; else { p.x = THREE.MathUtils.clamp(p.x, -1.3, 1.3); p.z = Math.max(p.z, -88); } }
++  else if ((gateOpen || ORDER.indexOf(zoneIdx) >= 2) && p.z < PLAZA.z1) { if (prevZ >= PLAZA.z1 && Math.abs(p.x) > 1.3) p.z = PLAZA.z1; else p.x = THREE.MathUtils.clamp(p.x, -1.3, 1.3); }
+   else { p.x = THREE.MathUtils.clamp(p.x, -PLAZA.x, PLAZA.x); p.z = Math.max(p.z, PLAZA.z1); if (p.z > -32.2 && Math.abs(p.x) > 1.35) p.z = -32.2; }
+@@ -2134,3 +2236,4 @@
+     if (!SHOT) {
+-      const back = zoneIdx >= 2 ? (zone.allies[i] ? new THREE.Vector3(zone.allies[i][0], 0, zone.allies[i][1]) : player.pos) : player.pos.clone().add(new THREE.Vector3((i ? 1.3 : -1.6), 0, -(2.5 + i * 2.2)).applyAxisAngle(UP, player.yaw));
++      const slot = zoneIdx >= 2 && zone.allies[i] ? new THREE.Vector3(zone.allies[i][0], 0, zone.allies[i][1]) : null;
++      const back = slot && slot.distanceTo(a.position) < 22 ? slot : player.pos.clone().add(new THREE.Vector3((i ? 1.3 : -1.6), 0, -(2.5 + i * 2.2)).applyAxisAngle(UP, player.yaw));
+       if (zoneIdx < 2 && tgt) back.z = Math.max(back.z, tgt.position.z + 7);
+@@ -2213,2 +2316,3 @@
+   const alive = enemies.filter(e => !e.userData.dead).length; zoneT += dt;
++  if (seamless()) return;
+   if (zoneIdx === 0) { setObjTxt(zone.name); if (player.pos.z < 6) startZone(1, false, true); }
+@@ -2220,3 +2324,2 @@
+ function updateGate(dt, alive) {
+-  if (player.pos.z < -85.5) { notify('ENTERING THE KASBAH', 2000); nextZone(); return; }
+   waveT -= dt; objective.set(0, 1.5, -86);
+@@ -2230,3 +2333,2 @@
+   const z = zone; setObjTxt(z.name + (alive ? ` · ENEMIES ${alive}` : ''));
+-  if (Math.hypot(player.pos.x - z.exit[0], player.pos.z - z.exit[1]) < (z.exitR || 2.2)) { notify(z.done, 2500); nextZone(); return; }
+   waveT -= dt;
+@@ -2238,3 +2340,3 @@
+   if (wave < 2 && waveT <= 0 && (alive <= 2 || zoneT > 25)) { wave++; waveT = 5; zoneT = 0; notify(`WAVE ${wave} / 2 — CONTACT ON THE ROOFTOPS`, 2200);
+-    const n = 3 + wave * 2; for (let k = 0; k < n; k++) mkEnemy(rr(348, 349.5), rr(-12, 16), rnd() < 0.4); }
++    const n = 3 + wave * 2; for (let k = 0; k < n; k++) mkEnemy(rr(348, 349.5) + LAY.DX, rr(-12, 16) + LAY.DZ, rnd() < 0.4); }
+ }
+@@ -2245,11 +2347,20 @@
+ function applySky(P) { const u = sky.material.uniforms; u.top.value.setHex(P.top); u.mid.value.setHex(P.mid); u.bot.value.setHex(P.bot); u.sunDir.value.copy(sunOff).normalize(); hemi.color.setHex(P.hs); hemi.groundColor.setHex(P.hg); hemi.intensity = P.hi; sun.intensity = P.si; bounce.color.setHex(P.bc); sky.position.copy(camera.position); }
++// v13 — lumière : transition douce d'une zone à l'autre (plus de changement brutal)
++const LT = { ok: false, sun: new THREE.Vector3(), col: new THREE.Color(), fog: new THREE.Color(), fogD: 0.005, expo: 1.2, sat: 0.86, dusk: 0 };
++const LTT = { sun: new THREE.Vector3(), col: new THREE.Color(), fog: new THREE.Color(), fogD: 0.005, expo: 1.2, sat: 0.86, dusk: 0 };
++const _sc = new THREE.Color();
++function applySkyMix(t) { const A = SKY_DAY, B = SKY_DUSK, u = sky.material.uniforms, mix = (h1, h2, out) => out.setHex(h1).lerp(_sc.setHex(h2), t);
++  mix(A.top, B.top, u.top.value); mix(A.mid, B.mid, u.mid.value); mix(A.bot, B.bot, u.bot.value); u.sunDir.value.copy(sunOff).normalize();
++  mix(A.hs, B.hs, hemi.color); mix(A.hg, B.hg, hemi.groundColor); hemi.intensity = A.hi + (B.hi - A.hi) * t; sun.intensity = A.si + (B.si - A.si) * t; mix(A.bc, B.bc, bounce.color); sky.position.copy(camera.position); }
+ function zoneLight(dt) {
+-  if (zoneIdx === 3) { const a = ZONES[3]; sunOff.set(...a.sun); sun.color.setHex(a.sunCol); scene.fog.color.setHex(a.fog); scene.fog.density = a.fogD; finalMat.uniforms.exposure.value = a.expo; finalMat.uniforms.sat.value = a.sat ?? 0.86; applySky(SKY_DUSK); return; }
+-  if (zone.isl) { applySky(zone.dusk ? SKY_DUSK : SKY_DAY); return; } // îlots : lumière fixe posée par setObjective
+-  applySky(SKY_DAY);
+-  if (zoneIdx === 4) return; // riad : lumière fixe (posée par setObjective)
+-  const z = player.pos.z; let a, b, k;
+-  if (z > -18) { a = ZONES[0]; b = ZONES[1]; k = THREE.MathUtils.smoothstep(-z, -9, -4); } else { a = ZONES[1]; b = ZONES[2]; k = THREE.MathUtils.smoothstep(-z, 29, 36); }
+-  sunOff.set(...a.sun).lerp(sunA.set(...b.sun), k); colA.setHex(a.sunCol); colB.setHex(b.sunCol); sun.color.copy(colA.lerp(colB, k));
+-  colA.setHex(a.fog); colB.setHex(b.fog); scene.fog.color.copy(colA.lerp(colB, k)); scene.fog.density = THREE.MathUtils.lerp(a.fogD, b.fogD, k); finalMat.uniforms.exposure.value = THREE.MathUtils.lerp(a.expo, b.expo, k); finalMat.uniforms.sat.value = THREE.MathUtils.lerp(a.sat ?? 0.86, b.sat ?? 0.86, k);
++  const T = LTT;
++  if (ORDER.indexOf(zoneIdx) <= 2) { // carte principale : lumière qui suit l'avancée dans le souk, la ruelle, la place
++    const z = player.pos.z; let a, b, k;
++    if (z > -18) { a = ZONES[0]; b = ZONES[1]; k = THREE.MathUtils.smoothstep(-z, -9, -4); } else { a = ZONES[1]; b = ZONES[2]; k = THREE.MathUtils.smoothstep(-z, 29, 36); }
++    T.sun.set(...a.sun).lerp(sunA.set(...b.sun), k); colA.setHex(a.sunCol); colB.setHex(b.sunCol); T.col.copy(colA.lerp(colB, k));
++    colA.setHex(a.fog); colB.setHex(b.fog); T.fog.copy(colA.lerp(colB, k)); T.fogD = THREE.MathUtils.lerp(a.fogD, b.fogD, k); T.expo = THREE.MathUtils.lerp(a.expo, b.expo, k); T.sat = THREE.MathUtils.lerp(a.sat ?? 0.86, b.sat ?? 0.86, k); T.dusk = 0;
++  } else { const a = zone; T.sun.set(...a.sun); T.col.setHex(a.sunCol); T.fog.setHex(a.fog); T.fogD = a.fogD; T.expo = a.expo; T.sat = a.sat ?? 0.86; T.dusk = (zoneIdx === 3 || a.dusk) ? 1 : 0; }
++  const f = (!LT.ok || !dt) ? 1 : 1 - Math.exp(-dt / 1.4); LT.ok = true;
++  LT.sun.lerp(T.sun, f); LT.col.lerp(T.col, f); LT.fog.lerp(T.fog, f); LT.fogD += (T.fogD - LT.fogD) * f; LT.expo += (T.expo - LT.expo) * f; LT.sat += (T.sat - LT.sat) * f; LT.dusk += (T.dusk - LT.dusk) * f;
++  sunOff.copy(LT.sun); sun.color.copy(LT.col); scene.fog.color.copy(LT.fog); scene.fog.density = LT.fogD; finalMat.uniforms.exposure.value = LT.expo; finalMat.uniforms.sat.value = LT.sat; applySkyMix(LT.dusk);
+ }
+@@ -2262,3 +2373,3 @@
+   if (z === 5) { player.pos.set(RX + 0.4, 0, RZ + 11.6); player.yaw = 0.05; player.pitch = 0.04; clearActors(allies); spawnAlly(RX - 1.8, RZ + 8.4, 0.1); poseKneel(spawnAlly(RX + 1.6, RZ + 6.8, 0), true); }
+-  if (z === 4) { player.pos.set(300.6, 0, -1.0); player.yaw = -1.2; player.pitch = 0.0; clearActors(allies); spawnAlly(302.9, 0.4, 0); spawnAlly(302.7, 3.6, 0); }
++  if (z === 4) { player.pos.set(300.6 + LAY.DX, 0, -1.0 + LAY.DZ); player.yaw = -1.2; player.pitch = 0.0; clearActors(allies); spawnAlly(302.9 + LAY.DX, 0.4 + LAY.DZ, 0); spawnAlly(302.7 + LAY.DX, 3.6 + LAY.DZ, 0); }
+   if (z === 3) { player.pos.set(1.5, 0, -45); player.yaw = 0.02; player.pitch = 0.05; clearActors(allies); poseKneel(spawnAlly(-2.6, -49.4, 0), true); poseKneel(spawnAlly(-6.4, -59.8, 0.3), true); for (const [x, zz] of [[0.6, -74], [-1, -77], [7.5, -68.3]]) mkEnemy(x, zz); notify('CHECKPOINT SECURED', 60000); }
+@@ -2330,3 +2441,3 @@
+ if (SHOT) { document.getElementById('menu').style.display = 'none'; shotSetup(); } else { const ST = +(new URLSearchParams(location.search).get('start') || 0); const zi = (ST >= 1 && ST <= ORDER.length) ? ORDER[ST - 1] : 0; const [x0, z0, y0] = zi ? ZONES[zi].cp : [0.3, 42, 0]; player.pos.set(x0, 0, z0); player.yaw = y0; player.pitch = 0; startZone(zi, true); zoneLight(0); }
+-window.__medina = { ORDER, ISL, goZone, nextZone, updateMission, get zone() { return zone; }, player, enemies, startZone, get zoneIdx() { return zoneIdx; }, get gateOpen() { return gateOpen; }, get wave() { return wave; }, set wave(v) { wave = v; }, set waveT(v) { waveT = v; } };
++window.__medina = { collide, bounds, CARVED, CULLED, THREE, scene, colliders, solid, WORLD0, LAY, RECTS, CORR, ROOFG, RIADG, SEAM, enterZone, updateVis, get pos() { return player.pos; }, ORDER, ISL, goZone, nextZone, updateMission, get zone() { return zone; }, player, enemies, startZone, get zoneIdx() { return zoneIdx; }, get gateOpen() { return gateOpen; }, get wave() { return wave; }, set wave(v) { wave = v; }, set waveT(v) { waveT = v; } };
+ frame();
