@@ -53,10 +53,25 @@ Dates = horloge du bac à sable (13/12/2026), non vérifiée par rapport à la d
 - **Guidage** : objectif « WAVE n / 3 — ENEMIES LEFT: n » ; repère sur les derniers ennemis après 8 s ; ennemis coincés retirés après 60 s ; message « THE GATE OPENS AFTER WAVE 3 / 3 » si on approche trop tôt.
 - **Raccourcis** : `?start=N` (N = 1..5) démarre dans la zone N ; `?shot&zone=5` = vue du riad. Crochet de test `window.__medina`.
 - **Vérifié (navigateur sans GPU)** : passage porte → riad à pied (touche W) après fin simulée des vagues ; `?start=5` OK ; texte de l'objectif OK.
-- **Testé par William** : accès au riad avec `?start=5` OK, **34 i/s** dans le riad. Le passage depuis la kasbah en partie normale (avant l'ajout du guidage) n'avait pas été trouvé ; **à retester** avec la v11c.
-- **Non vérifié** : aspect visuel du riad (aucune capture vue, ni par moi ni par le critique), combat du riad, passage riad → toits, arrivée en biais vers l'arche.
+- **Testé par William** : accès au riad avec `?start=5` OK, **34 i/s** dans le riad.
+
+## 20/12/2026 — Retour de William sur la v11c
+- **Passage kasbah → riad en partie normale : OK** (« WAVE 3 / 3 » puis « GATE SECURED » vus).
+- **Capture du riad reçue** (menu ouvert, 30 i/s affichés). Défauts relevés par moi (pas par le critique) :
+  1. zellige des bacs, de la fontaine et des soubassements : gros losanges clairsemés sur fond crème → effet « confettis », criard ;
+  2. sol : chevrons mal dessinés + petits carrés blancs/bleus → sol très bruité ;
+  3. orangers en éclats : la déformation aléatoire par sommet d'un `IcosahedronGeometry` (non indexé) ouvrait des fissures entre les faces, + ombrage plat ;
+  4. badge « Edit with Lovable » toujours visible (vient de l'ancien HTML, pas de `src/`).
+
+## 20/12/2026 — v11d : textures du riad (`patches/v11d_riad_textures.diff`, à appliquer après v11c)
+- **Sol** : vrais chevrons (bejmat) en briquettes 2:1, joints fins, raccord parfait (période 4u), usure légère ; plus de carrés colorés.
+- **Zellige** (riad seulement, `zelligeStarTex`) : étoiles à 8 branches + croix, joints sombres, émail légèrement varié, plus brillant (rugosité 0,28). Le zellige des autres zones (`T.zellige`) n'est pas touché.
+- **Bande de zellige au sol** autour de la fontaine (anneau octogonal).
+- **Orangers** : 9 touffes lisses au lieu de 5 éclats (déformation continue, normales lissées) + texture de petites feuilles.
+- **Vérifié** : syntaxe OK ; `?shot&zone=5` rendu sans erreur dans le bac à sable (47 s, sans GPU) ; patch relu depuis GitHub, appliqué à la v11c → identique au fichier du bac à sable (`cmp`).
+- **Non vérifié** : aspect réel (je ne peux pas voir l'image produite ; essai du navigateur de vérification via jsDelivr : échec « La page n'a pas pu être examinée »), i/s chez William, note du critique.
 
 ## Prochaine étape
-1. William : capture d'écran du riad + test du passage kasbah → riad en partie normale (messages WAVE 3 / 3 puis GATE SECURED vus ?).
+1. William : capture du riad v11d (sans le menu si possible) + i/s.
 2. Améliorer souk et ruelle : murs moins « en blocs », sol moins bruité, toiles tendues au-dessus du souk, poussière dans l'air.
-3. Fusionner `v11` dans `main` une fois le passage kasbah → riad confirmé.
+3. Fusionner `v11` dans `main` (passage kasbah → riad confirmé) — à proposer à William.
